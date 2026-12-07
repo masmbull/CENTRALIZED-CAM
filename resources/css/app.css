@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 0 0% 3%;
+        --foreground: 0 0% 96%;
+        --card: 0 0% 7%;
+        --card-foreground: 0 0% 96%;
+        --primary: 0 0% 96%;
+        --primary-foreground: 0 0% 5%;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        min-height: 100vh;
+        background:
+            radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, 0.1), transparent 34rem),
+            radial-gradient(ellipse at 92% 38%, rgba(163, 163, 163, 0.08), transparent 32rem),
+            linear-gradient(135deg, #050505 0%, #171717 52%, #080808 100%);
+        background-attachment: fixed;
+        font-family: 'Space Grotesk Variable', sans-serif;
+        font-feature-settings: 'ss01' on;
+    }
+
+    :focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+    }
+
+    ::selection {
+        color: #080808;
+        background: #f5f5f5;
+    }
+
+    h1 {
+        background: linear-gradient(110deg, #fff 5%, #e5e5e5 55%, #a3a3a3 100%);
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+@layer components {
+    .neo-panel {
+        @apply rounded-xl border-2 border-white/80 bg-gradient-to-br from-neutral-900 via-neutral-950 to-black;
+        box-shadow: 5px 5px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .neo-button {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-white bg-white px-5 py-3 font-bold text-black transition-all;
+        box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .neo-button:hover:not(:disabled) {
+        @apply translate-x-0.5 translate-y-0.5 bg-neutral-200;
+        box-shadow: 0 0 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .neo-button:disabled {
+        @apply cursor-not-allowed opacity-50;
+        box-shadow: none;
+    }
+
+    .neo-button-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-neutral-500 bg-neutral-950 px-5 py-3 font-semibold text-white transition-all hover:border-white hover:bg-neutral-800;
+    }
+
+    .neo-input {
+        @apply w-full rounded-lg border-2 border-neutral-600 bg-black px-4 py-3 text-white outline-none transition-colors placeholder:text-neutral-500 focus:border-white focus:ring-2 focus:ring-white/20;
+    }
+
+    .neo-kicker {
+        @apply inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-neutral-200;
+    }
+}
