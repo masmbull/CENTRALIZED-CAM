@@ -53,8 +53,8 @@ docker compose exec app php artisan key:generate --force
 docker compose exec app php artisan migrate --seed
 ```
 
-Open `http://<server-lan-ip>:5173`. Nginx on port 80 serves the API used by the Vite
-proxy. Dependencies are installed in the images; the host does not need `npm install`.
+Open `http://<server-lan-ip>:5173`. Nginx on host port 8080 serves the API used by the
+Vite proxy. Dependencies are installed in the images; the host does not need `npm install`.
 The development seed includes demo data and must not be used as the production bootstrap.
 
 ## First Production Deployment
@@ -77,11 +77,14 @@ docker compose version
 ```
 
 The server must be able to make outbound connections to each device's configured
-ONVIF/HTTP(S) and RTSP ports. Allow inbound access only from the trusted LAN. The
-Compose stack publishes TCP ports 80, 443, 5173, 8554, and 8889; 5173 is the frontend,
-8554 is RTSP, and 8889 is used by MediaMTX/WebRTC. Port 443 is mapped, but TLS is not
-configured by the current Nginx file. Restrict these ports to the trusted LAN with the
-host firewall; do not port-forward them from the internet.
+ONVIF/HTTP(S) and RTSP ports. Allow inbound access only from the trusted LAN. By default,
+the Compose stack publishes TCP ports 8080, 8443, 5173, 8554, and 8889; 5173 is the
+frontend, 8080 is the API, 8554 is RTSP, and 8889 is used by MediaMTX/WebRTC. Port 8443
+is mapped, but TLS is not configured by the current Nginx file. The API uses host port
+8080 by default to avoid conflicts with existing services on port 80; set the GitHub
+production environment variable `NGINX_HTTP_PORT` to choose another available port.
+Restrict these ports to the trusted LAN with the host firewall; do not port-forward
+them from the internet.
 
 ### 2. Install the self-hosted runner on that server
 
@@ -117,10 +120,11 @@ runner group to the deployment workflow, keep the `production` environment limit
    passwords, and stores it with owner-only permissions at
    `~/.config/centralized-cam/.env` on the runner host. Back up this file; losing it
    can prevent access to the database and encrypted device credentials.
-4. Optionally add `APP_URL` and `ALLOWED_DEVICE_SUBNET` as environment variables if
-   automatic server-IP detection or the example subnet is not right for your network.
-   The workflow also accepts an optional `DEPLOY_ENV_FILE` environment secret as a
-   full `.env` override. Never commit that file or paste secrets into issues/chat.
+4. Optionally add `APP_URL`, `ALLOWED_DEVICE_SUBNET`, and `NGINX_HTTP_PORT` as
+   environment variables if automatic server-IP detection, the example subnet, or the
+   default API port is not right for your network. The workflow also accepts an
+   optional `DEPLOY_ENV_FILE` environment secret as a full `.env` override. Never
+   commit that file or paste secrets into issues/chat.
 5. Optionally add `MEDIAMTX_CONFIG` as an environment secret containing the complete
    MediaMTX YAML configuration. If omitted, the example configuration is deployed.
 6. Protect `main` so only you can merge to it, and require CI to pass. Follow
@@ -133,7 +137,7 @@ at minimum set:
 ```dotenv
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=http://<server-lan-ip>
+APP_URL=http://<server-lan-ip>:8080
 APP_KEY=base64:<generated-key>
 DB_PASSWORD=<unique-long-random-password>
 MEDIAMTX_API_PASSWORD=<different-unique-long-random-password>
@@ -172,7 +176,7 @@ command on production; it also inserts sample data.
 ### 6. Verify and operate
 
 ```bash
-curl -fsS http://127.0.0.1/up
+curl -fsS http://127.0.0.1:8080/up
 curl -I http://127.0.0.1:5173/
 docker ps
 docker logs --tail=100 cctv-app
