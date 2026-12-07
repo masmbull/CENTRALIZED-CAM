@@ -1,0 +1,14 @@
+# Docker Compose overrides for local development.
+# Not committed with real secrets — copy to .env and adjust.
+
+version: "3.8"
+
+services:
+  app:
+    environment:
+      - APP_DEBUG=true
+      - LOG_LEVEL=debug
+
+  mediamtx:
+    environment:
+      - MEDIAMTX_LOG_LEVEL=debug

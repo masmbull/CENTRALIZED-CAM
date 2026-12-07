@@ -1,0 +1,64 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+import LoginView from '@/views/LoginView.vue';
+import DashboardView from '@/views/DashboardView.vue';
+
+const routes = [
+    {
+        path: '/login',
+        name: 'login',
+        component: LoginView,
+        meta: { guest: true },
+    },
+    {
+        path: '/',
+        name: 'dashboard',
+        component: DashboardView,
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/live',
+        name: 'live',
+        component: () => import('@/views/LiveView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/locations',
+        name: 'locations',
+        component: () => import('@/views/LocationsView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/devices',
+        name: 'devices',
+        component: () => import('@/views/DevicesView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/cameras',
+        name: 'cameras',
+        component: () => import('@/views/CamerasView.vue'),
+        meta: { requiresAuth: true },
+    },
+];
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes,
+    scrollBehavior: () => ({ left: 0, top: 0 }),
+});
+
+router.beforeEach((to, from, next) => {
+    const auth = useAuthStore();
+
+    if (to.meta.requiresAuth && !auth.token) {
+        return next({ name: 'login', query: { redirect: to.fullPath } });
+    }
+    if (to.meta.guest && auth.token) {
+        return next({ name: 'dashboard' });
+    }
+
+    next();
+});
+
+export default router;

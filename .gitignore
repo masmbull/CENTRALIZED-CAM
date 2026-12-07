@@ -1,0 +1,53 @@
+# .gitignore
+
+# Laravel
+.env
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/bootstrap/cache/*.php
+/bootstrap/cache/*.json
+/bootstrap/cache/*.services.php
+.phpunit.result.cache
+ide_helper.php
+.php_cs.cache
+
+# Vue / Vite
+/dist/
+/dist-ssr/
+/*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS
+.env.local
+.env.*.local
+
+# Logs
+*.log
+/storage/logs/*.log
+
+# MediaMTX
+infra/mediamtx/media-mtx.yml
+
+# Docker
+.dockerignore
+
+# Coverage
+/coverage/
+/tests/report/
+
+# Test artifacts
+/database/testing.sqlite
+
+# Build output
+/public/build/

@@ -1,0 +1,44 @@
+# MediaMTX configuration example
+# Copy this file to media-mtx.yml and adjust values for production.
+# Never commit real MediaMTX admin credentials.
+
+rtsp:
+  address: :8554
+
+http:
+  address: :8889
+  # Bind control API to internal interface only; exposed via Nginx + Laravel mediation.
+  # credentials:
+  #   user: admin
+  #   pass: changeme_admin_secret
+
+paths:
+  # Default path configuration applied to all streams unless overridden.
+  # Source left empty — Laravel creates paths on demand via the Control API.
+  default:
+    source: ""
+    sourceOnDemand: true
+    sourceOnDemandStartTimeout: 10s
+    sourceOnDemandCloseAfter: 1m
+
+    # Record centralized streams only (not DVR/NVR recordings)
+    record: false
+
+    # WebRTC enabled for low-latency browser playback
+    webRTC: yes
+
+    # HLS as fallback
+    hls: yes
+    hlsSegmentCount: 5
+    hlsSegmentDuration: 2s
+
+    # Allow multiple readers to share a single upstream (multi-viewer reuse)
+    runOnDemand: true
+
+# Metrics (Prometheus-compatible) — internal only
+metrics:
+  address: :9997
+
+# Logging
+log:
+  level: info

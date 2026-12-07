@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\ApiToken;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureApiTokenIsValid
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $bearer = $request->bearerToken();
+
+        if (blank($bearer)) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        $token = ApiToken::where('token', $bearer)
+            ->whereNull('expires_at')
+            ->orWhere(function ($q) {
+                $q->where('expires_at', '>', now());
+            })
+            ->with('user')
+            ->first();
+
+        if (! $token || ! $token->user || ! $token->user->is_active) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if ($token->isExpired()) {
+            return response()->json(['message' => 'Token expired.'], 401);
+        }
+
+        $token->update(['last_used_at' => now()]);
+
+        $request->setUserResolver(fn () => $token->user);
+
+        return $next($request);
+    }
+}
