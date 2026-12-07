@@ -1,15 +1,29 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { computed } from 'vue';
 
 const router = useRouter();
 const auth = useAuthStore();
 
+const isLanding = computed(() => router.currentRoute.value.name === 'landing');
+
+function handleLogin() {
+    router.push('/login');
+}
+
+function handleLogout() {
+    auth.logout();
+    router.push('/');
+}
 </script>
 
 <template>
   <div class="min-h-screen bg-[#0f172a] text-slate-100">
-    <nav class="border-b border-slate-700 bg-[#0f172a]/80 backdrop-blur sticky top-0 z-50">
+    <nav
+      v-if="!isLanding"
+      class="border-b border-slate-700 bg-[#0f172a]/80 backdrop-blur sticky top-0 z-50"
+    >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-2">
@@ -20,10 +34,17 @@ const auth = useAuthStore();
           <div class="flex items-center gap-3">
             <button
               v-if="auth.user"
-              @click="auth.logout"
+              @click="handleLogout"
               class="px-3 py-1.5 text-xs border border-slate-600 rounded hover:bg-slate-800 transition"
             >
               Sign out
+            </button>
+            <button
+              v-else
+              @click="handleLogin"
+              class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded transition"
+            >
+              Masuk
             </button>
           </div>
         </div>

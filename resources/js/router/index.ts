@@ -1,9 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import LoginView from '@/views/LoginView.vue';
+import LandingView from '@/views/LandingView.vue';
 import DashboardView from '@/views/DashboardView.vue';
 
 const routes = [
+    {
+        path: '/',
+        name: 'landing',
+        component: LandingView,
+        meta: { guest: true },
+    },
     {
         path: '/login',
         name: 'login',
@@ -11,7 +18,7 @@ const routes = [
         meta: { guest: true },
     },
     {
-        path: '/',
+        path: '/dashboard',
         name: 'dashboard',
         component: DashboardView,
         meta: { requiresAuth: true },
