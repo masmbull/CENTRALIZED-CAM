@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { axiosInstance } from '@/bootstrap';
-import VideoWall from '@/components/layout/VideoWall.vue';
 import { useAuthStore } from '@/stores/auth';
+import VideoWall from '@/components/layout/VideoWall.vue';
 
 interface CameraItem {
     id: string;
@@ -51,6 +51,16 @@ const streams = computed<StreamItem[]>(() =>
         };
     })
 );
+
+const layoutBtnClass = (l: '1x1' | '2x2' | '3x3' | '4x4') =>
+    layout.value === l
+        ? 'px-2 py-1 rounded text-xs border transition bg-blue-600 text-white border-blue-500'
+        : 'px-2 py-1 rounded text-xs border transition bg-slate-800 text-slate-400 border-slate-600 hover:bg-slate-700';
+
+const streamBtnClass = (cam: CameraItem) =>
+    cam.stream?.is_active
+        ? 'px-3 py-1.5 text-xs rounded border transition bg-green-900/30 text-green-400 border-green-700/50 cursor-not-allowed'
+        : 'px-3 py-1.5 text-xs rounded border transition bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700';
 
 async function fetchCameras() {
     loading.value = true;
@@ -138,15 +148,10 @@ onMounted(() => {
           <div class="flex items-center gap-2 text-sm text-slate-300">
             <span>Layout</span>
             <button
-              v-for="l in ['1x1', '2x2', '3x3', '4x4'] as ('1x1' | '2x2' | '3x3' | '4x4')[]"
+              v-for="l in ['1x1', '2x2', '3x3', '4x4'] as const"
               :key="l"
               @click="layout = l"
-              :class="[
-                'px-2 py-1 rounded text-xs border transition',
-                layout === l
-                  ? 'bg-blue-600 text-white border-blue-500'
-                  : 'bg-slate-800 text-slate-400 border-slate-600 hover:bg-slate-700',
-              ]"
+              :class="layoutBtnClass(l)"
             >
               {{ l }}
             </button>
@@ -191,13 +196,7 @@ onMounted(() => {
               v-for="cam in cameras"
               :key="cam.id"
               @click="startStream(cam)"
-              :disabled="cam.stream?.is_active"
-              class="px-3 py-1.5 text-xs rounded border transition"
-              :class="[
-                cam.stream?.is_active
-                  ? 'bg-green-900/30 text-green-400 border-green-700/50 cursor-not-allowed'
-                  : 'bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700',
-              ]"
+              :class="streamBtnClass(cam)"
             >
               ▶ {{ cam.name }}
             </button>
@@ -212,4 +211,5 @@ onMounted(() => {
         />
       </div>
     </div>
+  </div>
 </template>

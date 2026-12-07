@@ -34,6 +34,20 @@ function testConnection(device: any) {
     }
 }
 
+function typeBadgeClass(type: string) {
+    const base = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium';
+    if (type === 'dvr') return base + ' bg-blue-500/10 text-blue-400 border border-blue-500/20';
+    if (type === 'nvr') return base + ' bg-purple-500/10 text-purple-400 border border-purple-500/20';
+    if (type === 'ipc') return base + ' bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+    return base + ' bg-amber-500/10 text-amber-400 border border-amber-500/20';
+}
+
+function statusBadgeClass(status: string) {
+    const base = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium';
+    if (status === 'online') return base + ' bg-green-500/10 text-green-400 border border-green-500/20';
+    return base + ' bg-red-500/10 text-red-400 border border-red-500/20';
+}
+
 function deleteDevice(id: string, name: string) {
     if (confirm(`Delete device "${name}"?`)) {
         axiosInstance.delete(`/api/devices/${id}`).then(() => {
@@ -107,16 +121,8 @@ onMounted(() => {
             </td>
             <td class="px-6 py-4 text-sm text-slate-300">
               <span
-                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium"
-                :class="
-                  device.type === 'dvr'
-                    ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                    : device.type === 'nvr'
-                      ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
-                      : device.type === 'ipc'
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                "
+                class="text-xs font-medium"
+                :class="typeBadgeClass(device.type)"
               >
                 {{ device.type.toUpperCase() }}
               </span>
@@ -125,12 +131,8 @@ onMounted(() => {
             <td class="px-6 py-4 text-sm text-slate-300 capitalize">{{ device.protocol }}</td>
             <td class="px-6 py-4 text-sm">
               <span
-                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium"
-                :class="
-                  device.status === 'online'
-                    ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                    : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                "
+                class="text-xs font-medium"
+                :class="statusBadgeClass(device.status)"
               >
                 <span class="w-1.5 h-1.5 rounded-full" :class="device.status === 'online' ? 'bg-green-500' : 'bg-red-500'"></span>
                 {{ device.status }}
