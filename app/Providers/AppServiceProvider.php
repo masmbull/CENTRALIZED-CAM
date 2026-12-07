@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Device::class, DevicePolicy::class);
         Gate::policy(Camera::class, CameraPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+
+        Gate::define('stream.any', [CameraPolicy::class, 'streamAny']);
     }
 }
 

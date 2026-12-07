@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Device\DeviceCredentialRequest;
 use App\Http\Requests\Device\DeviceRequest;
 use App\Http\Resources\DeviceResource;
+use App\Jobs\Streaming\ValidateRtspStream;
 use App\Models\Device;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -87,9 +88,14 @@ class DeviceController extends Controller
     {
         $this->authorize('test-connection', $device);
 
-        // Dispatch health check job; result recorded asynchronously.
-        \App\Jobs\TestDeviceConnection::dispatch($device);
+        // Validate RTSP connectivity for each camera on the device.
+        foreach ($device->cameras as $camera) {
+            ValidateRtspStream::dispatch($camera, 'main');
+        }
 
-        return response()->json(['message' => 'Connection test queued']);
+        return response()->json([
+            'message' => 'Connection test queued for device cameras',
+            'device_id' => $device->id,
+        ]);
     }
 }

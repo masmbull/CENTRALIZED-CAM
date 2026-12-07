@@ -20,6 +20,7 @@ return new class extends Migration
             $table->timestamp('last_started_at')->nullable();
             $table->timestamp('last_stopped_at')->nullable();
             $table->timestamps();
+            $table->softDeletes();
 
             $table->index('camera_id');
             $table->index('is_active');

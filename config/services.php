@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'mediamtx' => [
+        'api_url' => env('MEDIAMTX_API_URL', 'http://mediamtx:8889'),
+        'api_user' => env('MEDIAMTX_API_USER', 'admin'),
+        'api_password' => env('MEDIAMTX_API_PASSWORD', 'changeme_admin_secret'),
+        'api_port' => env('MEDIAMTX_API_PORT', 8889),
+    ],
 ];

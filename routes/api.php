@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\CameraController;
+use App\Http\Controllers\Api\StreamController;
 
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
@@ -22,4 +23,11 @@ Route::middleware('auth.api')->group(function () {
     Route::post('devices/{device}/test-connection', [DeviceController::class, 'testConnection'])->middleware('can:test-connection,device');
 
     Route::apiResource('cameras', CameraController::class);
+
+    // Stream lifecycle (WebRTC/HLS via MediaMTX)
+    Route::post('cameras/{camera}/stream/start', [StreamController::class, 'start'])->middleware('can:stream,camera');
+    Route::post('cameras/{camera}/stream/stop', [StreamController::class, 'stop'])->middleware('can:stream,camera');
+    Route::get('cameras/{camera}/stream/status', [StreamController::class, 'status'])->middleware('can:view,camera');
+    Route::get('cameras/{camera}/stream/validate', [StreamController::class, 'validateRtsp'])->middleware('can:stream,camera');
+    Route::get('streams/active', [StreamController::class, 'active'])->middleware('can:stream.any');
 });

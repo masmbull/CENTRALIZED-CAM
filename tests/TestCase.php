@@ -10,24 +10,12 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Release every open connection so the SQLite file can be recreated on Windows.
+        // Release any open connections before recreating the in-memory SQLite schema.
         $this->app->make('db')->disconnect();
 
-        $path = database_path('testing.sqlite');
-
-        for ($i = 0; $i < 5; $i++) {
-            if (file_exists($path)) {
-                @unlink($path);
-            }
-            if (!file_exists($path)) {
-                break;
-            }
-            usleep(250000); // 250ms
-        }
-
-        touch($path);
-
-        $this->artisan('migrate', ['--database' => 'sqlite'])->run();
+        // migrate:fresh drops all tables then migrates, which is required because
+        // :memory: SQLite persists for the lifetime of the PHPUnit process.
+        $this->artisan('migrate:fresh', ['--database' => 'sqlite', '--force' => true])->run();
     }
 
     protected function tearDown(): void

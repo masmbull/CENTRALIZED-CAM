@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\ApiToken;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureApiTokenIsValid
@@ -35,8 +36,10 @@ class EnsureApiTokenIsValid
 
         $token->update(['last_used_at' => now()]);
 
-        $request->setUserResolver(fn () => $token->user);
+        // Set the user on the auth guard so Gate policies resolve the current user.
+        Auth::guard()->setUser($token->user);
 
         return $next($request);
     }
 }
+

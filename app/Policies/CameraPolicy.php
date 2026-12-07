@@ -32,6 +32,16 @@ class CameraPolicy
         return $user->can('camera.delete');
     }
 
+    public function stream(User $user, Camera $camera): bool
+    {
+        return $user->can('camera.stream') || $user->hasCameraPermission($camera);
+    }
+
+    public function streamAny(User $user): bool
+    {
+        return $user->can('camera.stream');
+    }
+
     public function manage(User $user): bool
     {
         return $user->can('camera.create') || $user->can('camera.edit') || $user->can('camera.delete');
