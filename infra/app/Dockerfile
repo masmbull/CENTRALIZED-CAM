@@ -1,5 +1,7 @@
 FROM php:8.2-fpm
 
+LABEL org.opencontainers.image.source="https://github.com/masmbull/CENTRALIZED-CAM"
+
 # System dependencies
 RUN apt-get update && apt-get install -y \
     git \
@@ -11,23 +13,30 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     unzip \
     ffmpeg \
-    && docker-php-ext-install pdo pdo_pgsl pgsql mbstring exif pcntl bcmath gd zip
+    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd zip xml dom simplexml xmlreader xmlwriter \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Working directory
 WORKDIR /var/www/html
 
-# Copy existing application directory contents
-COPY . /var/www/html
-
-# Copy existing application directory permissions
 COPY --chown=www-data:www-data . /var/www/html
 
-# Change current user to www
-USER www-data
+RUN mkdir -p \
+    storage/app/private \
+    storage/app/public \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/testing \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
 
-# Expose port 9000 and start php-fpm server
+USER www-data
+ENV COMPOSER_HOME=/tmp/composer
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
 EXPOSE 9000
 CMD ["php-fpm"]

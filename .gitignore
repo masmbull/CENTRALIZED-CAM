@@ -15,6 +15,7 @@ ide_helper.php
 .php_cs.cache
 
 # Vue / Vite
+/.vite/
 /dist/
 /dist-ssr/
 /*.local
@@ -39,9 +40,6 @@ Thumbs.db
 
 # MediaMTX
 infra/mediamtx/media-mtx.yml
-
-# Docker
-.dockerignore
 
 # Coverage
 /coverage/
