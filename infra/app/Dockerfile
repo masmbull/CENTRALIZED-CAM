@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     unzip \
     ffmpeg \
-    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd zip xml dom simplexml xmlreader xmlwriter \
+    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd zip xml dom simplexml \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Composer
