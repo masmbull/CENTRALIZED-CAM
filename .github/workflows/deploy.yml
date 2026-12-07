@@ -35,30 +35,80 @@ jobs:
         with:
           ref: ${{ env.DEPLOY_SHA }}
 
-      - name: Write deployment configuration
+      - name: Prepare deployment configuration
         env:
           DEPLOY_ENV_FILE: ${{ secrets.DEPLOY_ENV_FILE }}
           MEDIAMTX_CONFIG: ${{ secrets.MEDIAMTX_CONFIG }}
+          APP_URL: ${{ vars.APP_URL }}
+          ALLOWED_DEVICE_SUBNET: ${{ vars.ALLOWED_DEVICE_SUBNET }}
         run: |
-          if [ -z "$DEPLOY_ENV_FILE" ]; then
-            echo "::error::Set the DEPLOY_ENV_FILE secret in the production environment."
-            exit 1
+          umask 077
+          if [ -n "$DEPLOY_ENV_FILE" ]; then
+            printf '%s' "$DEPLOY_ENV_FILE" > .env
+          else
+            config_dir="$HOME/.config/centralized-cam"
+            config_file="$config_dir/.env"
+            mkdir -p "$config_dir"
+            chmod 700 "$config_dir"
+
+            set_env() {
+              target="$1"
+              key="$2"
+              value="$(printf '%s' "$3" | sed 's/[\\&|]/\\&/g')"
+              sed -i "s|^${key}=.*|${key}=${value}|" "$target"
+            }
+
+            if [ ! -s "$config_file" ]; then
+              cp .env.example "$config_file"
+              app_url="$APP_URL"
+              if [ -z "$app_url" ]; then
+                server_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p' | head -n 1)"
+                if [ -z "$server_ip" ]; then
+                  server_ip="$(hostname -I | awk '{print $1}')"
+                fi
+                if [ -z "$server_ip" ]; then
+                  echo "::error::Could not detect the server LAN IP. Set the APP_URL environment variable."
+                  exit 1
+                fi
+                app_url="http://${server_ip}"
+              fi
+
+              set_env "$config_file" APP_ENV production
+              set_env "$config_file" APP_DEBUG false
+              set_env "$config_file" APP_URL "$app_url"
+              set_env "$config_file" APP_KEY "base64:$(openssl rand -base64 32)"
+              set_env "$config_file" DB_PASSWORD "$(openssl rand -hex 32)"
+              set_env "$config_file" MEDIAMTX_API_PASSWORD "$(openssl rand -hex 32)"
+            fi
+
+            if [ -n "$APP_URL" ]; then
+              set_env "$config_file" APP_URL "$APP_URL"
+            fi
+            if [ -n "$ALLOWED_DEVICE_SUBNET" ]; then
+              set_env "$config_file" ALLOWED_DEVICE_SUBNET "$ALLOWED_DEVICE_SUBNET"
+            fi
+
+            chmod 600 "$config_file"
+            cp "$config_file" .env
           fi
 
-          umask 077
-          printf '%s' "$DEPLOY_ENV_FILE" > .env
+          chmod 600 .env
           if [ -n "$MEDIAMTX_CONFIG" ]; then
             printf '%s' "$MEDIAMTX_CONFIG" > infra/mediamtx/media-mtx.yml
           else
             cp infra/mediamtx/media-mtx.example.yml infra/mediamtx/media-mtx.yml
           fi
 
+          if ! grep -Eq '^APP_ENV=production$' .env; then
+            echo "::error::Set APP_ENV=production in the deployment configuration."
+            exit 1
+          fi
           if ! grep -Eq '^APP_KEY=.+$' .env; then
-            echo "::error::DEPLOY_ENV_FILE must contain a generated APP_KEY."
+            echo "::error::The deployment configuration must contain a generated APP_KEY."
             exit 1
           fi
           if grep -Eq '^(DB_PASSWORD=(cctv_password)?|MEDIAMTX_API_PASSWORD=(changeme_admin_secret)?|APP_DEBUG=true)$' .env; then
-            echo "::error::Replace the default passwords and set APP_DEBUG=false in DEPLOY_ENV_FILE."
+            echo "::error::Replace the default passwords and set APP_DEBUG=false in the deployment configuration."
             exit 1
           fi
 
@@ -83,6 +133,9 @@ jobs:
 
       - name: Apply database migrations
         run: docker compose exec -T app php artisan migrate --force
+
+      - name: Create initial administrator if needed
+        run: docker compose exec -T app php artisan db:seed --class='Database\Seeders\ProductionBootstrapSeeder' --force
 
       - name: Verify deployment health
         run: |
