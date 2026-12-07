@@ -1,5 +1,5 @@
 /* eslint-disable */
-import './bootstrap';
+import './bootstrap.ts';
 import '../css/app.css';
 import { createApp } from 'vue';
 import App from './App.vue';
