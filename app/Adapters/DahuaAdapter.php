@@ -89,8 +89,8 @@ class DahuaAdapter implements DeviceIntegration
                     $channels[] = [
                         'channel' => $ch,
                         'name' => "Channel {$ch}",
-                        'mainstream_url_ref' => "rtsp://{$username}:{$password}@{$host}:554/cam/realmonitor?channel={$ch}&subtype=0",
-                        'substream_url_ref' => "rtsp://{$username}:{$password}@{$host}:554/cam/realmonitor?channel={$ch}&subtype=1",
+                        'mainstream_url_ref' => "rtsp://{$host}:554/cam/realmonitor?channel={$ch}&subtype=0",
+                        'substream_url_ref' => "rtsp://{$host}:554/cam/realmonitor?channel={$ch}&subtype=1",
                         'supported_protocols' => ['rtsp'],
                     ];
                 }

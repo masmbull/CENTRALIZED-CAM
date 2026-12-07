@@ -27,7 +27,7 @@ class ValidateRtspStream implements ShouldQueue
 
     public function handle(MediaMtxService $mediaMtx): void
     {
-        $rtspUrl = $this->resolveRtspUrl();
+        $rtspUrl = $mediaMtx->buildRtspUrl($this->camera, $this->streamType);
 
         if (blank($rtspUrl)) {
             $this->recordFailure('No RTSP URL configured for camera.');
@@ -68,32 +68,6 @@ class ValidateRtspStream implements ShouldQueue
         } catch (\Throwable $e) {
             $this->recordFailure($e->getMessage());
         }
-    }
-
-    protected function resolveRtspUrl(): string
-    {
-        $credential = $this->camera->device->credential;
-        $ref = $this->streamType === 'sub'
-            ? $this->camera->substream_url_ref
-            : $this->camera->mainstream_url_ref;
-
-        if (filled($ref)) {
-            return $ref;
-        }
-
-        if ($credential) {
-            return sprintf(
-                'rtsp://%s:%s@%s:%d/stream?channel=%d&subtype=%d',
-                $credential->username,
-                $credential->password,
-                $this->camera->device->ip_address,
-                $this->camera->device->port,
-                $this->camera->channel,
-                $this->streamType === 'sub' ? 1 : 0
-            );
-        }
-
-        return '';
     }
 
     protected function recordFailure(string $message): void

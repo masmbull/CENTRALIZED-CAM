@@ -29,7 +29,7 @@ async function fetchLocation() {
     if (!route.params.id) return;
     loading.value = true;
     try {
-        const response = await axiosInstance.get(`/api/locations/${route.params.id}`);
+        const response = await axiosInstance.get(`/locations/${route.params.id}`);
         location.value = { ...response.data };
     } catch (e: any) {
         error.value = e.response?.data?.message ?? 'Failed to load location';
@@ -43,9 +43,9 @@ async function save() {
     error.value = '';
     try {
         if (isEdit) {
-            await axiosInstance.put(`/api/locations/${route.params.id}`, location.value);
+            await axiosInstance.put(`/locations/${route.params.id}`, location.value);
         } else {
-            await axiosInstance.post('/api/locations', location.value);
+            await axiosInstance.post('/locations', location.value);
         }
         router.push('/locations');
     } catch (e: any) {
@@ -69,9 +69,10 @@ onMounted(() => {
       </div>
       <button
         @click="router.push('/locations')"
-        class="px-5 py-2.5 text-sm text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-800 rounded-xl border border-slate-700 transition-colors"
+        class="neo-button-secondary px-5 py-2.5 text-sm"
       >
-        ← Back to Locations
+        <font-awesome-icon icon="arrow-left" />
+        Back to Locations
       </button>
     </div>
 
@@ -81,7 +82,7 @@ onMounted(() => {
     </div>
 
     <form @submit.prevent="save" class="space-y-6">
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6">
+      <div class="neo-panel space-y-5 p-6">
         <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-6">Location Details</h3>
 
         <div>
@@ -90,7 +91,7 @@ onMounted(() => {
             v-model="location.name"
             type="text"
             required
-            class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+            class="neo-input"
             placeholder="e.g. Headquarters"
           />
         </div>
@@ -100,7 +101,7 @@ onMounted(() => {
           <select
             v-model="location.type"
             required
-            class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+            class="neo-input"
           >
             <option v-for="t in locationTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
@@ -111,7 +112,7 @@ onMounted(() => {
           <input
             v-model="location.address"
             type="text"
-            class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+            class="neo-input"
             placeholder="e.g. Jl. Sudirman No. 1, Jakarta"
           />
         </div>
@@ -122,14 +123,14 @@ onMounted(() => {
         <button
           type="button"
           @click="router.push('/locations')"
-          class="px-6 py-3 text-sm font-medium text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-800 rounded-xl border border-slate-700 transition-colors"
+          class="neo-button-secondary px-6 py-3 text-sm"
         >
           Cancel
         </button>
         <button
           type="submit"
           :disabled="saving"
-          class="px-8 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2"
+          class="neo-button px-8 py-3"
         >
           <span v-if="!saving">{{ isEdit ? 'Update Location' : 'Create Location' }}</span>
           <span v-else>Saving...</span>

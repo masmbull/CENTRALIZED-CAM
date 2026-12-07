@@ -5,6 +5,7 @@ namespace App\Adapters;
 use App\Contracts\DeviceIntegration;
 use App\Models\Camera;
 use App\Models\Device;
+use App\Support\DigestHttpClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Carbon;
@@ -25,10 +26,10 @@ class HikvisionAdapter implements DeviceIntegration
         $url = "http://{$host}:{$port}/ISAPI/System/deviceInfo";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
             $start = microtime(true);
 
-            $response = $client->get($url);
+            $response = DigestHttpClient::request($client, 'GET', $url, [], $username, $password);
             $latencyMs = (int) ((microtime(true) - $start) * 1000);
 
             if ($response->getStatusCode() === 200) {
@@ -42,14 +43,22 @@ class HikvisionAdapter implements DeviceIntegration
                 ];
             }
 
-            return ['ok' => false, 'error' => 'Unexpected response: ' . $response->getStatusCode()];
+            return [
+                'ok' => false,
+                'http_status' => $response->getStatusCode(),
+                'error' => 'Unexpected response: ' . $response->getStatusCode(),
+            ];
         } catch (RequestException $e) {
             Log::warning('Hikvision test connection failed', [
                 'device_id' => $device->id,
                 'error' => $e->getMessage(),
             ]);
 
-            return ['ok' => false, 'error' => $e->getMessage()];
+            return [
+                'ok' => false,
+                'http_status' => $e->getResponse()?->getStatusCode(),
+                'error' => $e->getMessage(),
+            ];
         } catch (\Throwable $e) {
             Log::warning('Hikvision test connection failed', [
                 'device_id' => $device->id,
@@ -70,12 +79,12 @@ class HikvisionAdapter implements DeviceIntegration
         $baseUrl = "http://{$host}:{$port}";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
 
             // Get channels via ISAPI
             $channelsUrl = "{$baseUrl}/ISAPI/Streaming/channels";
 
-            $response = $client->get($channelsUrl);
+            $response = DigestHttpClient::request($client, 'GET', $channelsUrl, [], $username, $password);
 
             if ($response->getStatusCode() !== 200) {
                 return ['ok' => false, 'channels' => [], 'error' => 'Failed to get channels'];
@@ -90,8 +99,8 @@ class HikvisionAdapter implements DeviceIntegration
                     $channels[] = [
                         'channel' => $ch,
                         'name' => "Channel {$ch}",
-                        'mainstream_url_ref' => "rtsp://{$username}:{$password}@{$host}:554/Streaming/Channels/{$ch}01",
-                        'substream_url_ref' => "rtsp://{$username}:{$password}@{$host}:554/Streaming/Channels/{$ch}02",
+                        'mainstream_url_ref' => "rtsp://{$host}:554/Streaming/Channels/{$ch}01",
+                        'substream_url_ref' => "rtsp://{$host}:554/Streaming/Channels/{$ch}02",
                         'supported_protocols' => ['rtsp'],
                     ];
                 }
@@ -126,7 +135,7 @@ class HikvisionAdapter implements DeviceIntegration
         $baseUrl = "http://{$host}:{$port}";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
 
             // Hikvision recording search via ISAPI ContentMgmt/search
             $searchUrl = "{$baseUrl}/ISAPI/ContentMgmt/search";
@@ -150,12 +159,12 @@ class HikvisionAdapter implements DeviceIntegration
 </CMSearchDescription>
 XML;
 
-            $response = $client->post($searchUrl, [
+            $response = DigestHttpClient::request($client, 'POST', $searchUrl, [
                 'body' => $xmlBody,
                 'headers' => [
                     'Content-Type' => 'application/xml',
                 ],
-            ]);
+            ], $username, $password);
 
             if ($response->getStatusCode() !== 200) {
                 return [

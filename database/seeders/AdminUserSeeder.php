@@ -11,16 +11,20 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $role = Role::where('name', 'Super Admin')->first();
+        $role = Role::where('name', 'Super Admin')->firstOrFail();
+        $user = User::firstOrNew(['email' => 'admin@cctv.local']);
 
-        User::firstOrCreate(
-            ['email' => 'admin@cctv.local'],
-            [
+        if (! $user->exists) {
+            $user->fill([
                 'name' => 'Super Admin',
                 'password' => Hash::make('admin123'),
-                'role_id' => $role?->id,
+                'role_id' => $role->id,
                 'is_active' => true,
-            ]
-        );
+            ]);
+        } else {
+            $user->role_id = $role->id;
+        }
+
+        $user->save();
     }
 }

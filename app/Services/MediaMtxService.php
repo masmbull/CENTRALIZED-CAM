@@ -260,30 +260,38 @@ class MediaMtxService
     // Helpers
     // ------------------------------------------------------------------
 
-    protected function buildRtspUrl(Camera $camera, string $streamType): string
+    public function buildRtspUrl(Camera $camera, string $streamType): string
     {
         $credential = $camera->device->credential;
         $ref = $streamType === 'sub'
             ? $camera->substream_url_ref
             : $camera->mainstream_url_ref;
 
-        // If an explicit RTSP URL reference is stored, use it as the source.
-        // Otherwise compose from device credentials + path pattern.
         if (filled($ref)) {
-            return $ref;
+            return $credential
+                ? $this->addCredentials($ref, $credential->username, $credential->password)
+                : $ref;
         }
 
         if ($credential) {
-            $user = $credential->username;
-            $pass = $credential->password;
+            if (filled($credential->rtsp_url)) {
+                $template = str_replace(
+                    ['{channel}', '{subtype}'],
+                    [(string) $camera->channel, $streamType === 'sub' ? '1' : '0'],
+                    $credential->rtsp_url
+                );
+
+                return $this->addCredentials($template, $credential->username, $credential->password);
+            }
+
             $host = $camera->device->ip_address;
             $port = $camera->device->port;
             $channel = $camera->channel;
 
             return sprintf(
                 'rtsp://%s:%s@%s:%d/stream?channel=%d&subtype=%d',
-                $user,
-                $pass,
+                rawurlencode($credential->username),
+                rawurlencode($credential->password),
                 $host,
                 $port,
                 $channel,
@@ -292,6 +300,21 @@ class MediaMtxService
         }
 
         return $ref ?? '';
+    }
+
+    private function addCredentials(string $url, string $username, string $password): string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return $url;
+        }
+
+        $authority = rawurlencode($username) . ':' . rawurlencode($password) . '@';
+        $host = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $path = $parts['path'] ?? '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+
+        return "{$parts['scheme']}://{$authority}{$host}{$path}{$query}";
     }
 
     protected function webrtcUrl(string $pathName): string

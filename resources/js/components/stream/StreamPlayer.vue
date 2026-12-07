@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onUnmounted, watch } from 'vue';
-import Hls from 'hls.js';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
+import type Hls from 'hls.js';
 
 interface Props {
     streamType?: 'main' | 'sub';
@@ -90,13 +90,21 @@ async function play() {
             await startWebRtc(video, webrtc);
             return;
         } catch (e) {
+            if (e instanceof DOMException && e.name === 'AbortError') {
+                return;
+            }
             console.warn('[StreamPlayer] WebRTC failed, falling back to HLS', e);
             setStatus('connecting');
         }
     }
 
     if (hls) {
-        startHls(video, hls);
+        try {
+            await startHls(video, hls);
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'Unable to initialize HLS playback';
+            setStatus('error', message);
+        }
         return;
     }
 
@@ -157,24 +165,27 @@ async function startWebRtc(video: HTMLVideoElement, signalUrl: string) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
 }
 
-function startHls(video: HTMLVideoElement, hlsUrl: string) {
-    if (typeof Hls === 'undefined' || !Hls.isSupported()) {
+async function startHls(video: HTMLVideoElement, hlsUrl: string) {
+    const HlsModule = await import('hls.js');
+    const HlsConstructor = HlsModule.default;
+
+    if (!HlsConstructor.isSupported()) {
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = hlsUrl;
             video.addEventListener('loadedmetadata', () => {
                 setStatus('playing');
                 video.play().catch(() => {});
-            });
+            }, { once: true });
             video.addEventListener('error', () => {
                 setStatus('error', 'Native HLS playback error');
-            });
+            }, { once: true });
         } else {
             setStatus('offline', 'HLS not supported in this browser');
         }
         return;
     }
 
-    const hls = new Hls({
+    const hls = new HlsConstructor({
         liveSyncDurationCount: 3,
         maxMaxBufferLength: 60,
     });
@@ -182,12 +193,12 @@ function startHls(video: HTMLVideoElement, hlsUrl: string) {
     hls.loadSource(hlsUrl);
     hls.attachMedia(video);
 
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    hls.on(HlsConstructor.Events.MANIFEST_PARSED, () => {
         setStatus('playing');
         video.play().catch(() => {});
     });
 
-    hls.on(Hls.Events.ERROR, (_, data) => {
+    hls.on(HlsConstructor.Events.ERROR, (_, data) => {
         if (data.fatal) {
             setStatus('error', `HLS error: ${data.type} ${data.details}`);
         }
@@ -195,13 +206,24 @@ function startHls(video: HTMLVideoElement, hlsUrl: string) {
 }
 
 watch(
-    () => props.webrtcUrl,
-    () => {
-        if (status.value === 'playing' || status.value === 'connecting') {
-            play();
+    [() => props.webrtcUrl, () => props.hlsUrl],
+    ([webrtcUrl, hlsUrl]) => {
+        if (webrtcUrl || hlsUrl) {
+            void play();
+        } else {
+            cleanup();
+            setStatus('offline', 'No stream URL available');
         }
     }
 );
+
+onMounted(() => {
+    if (props.webrtcUrl || props.hlsUrl) {
+        void play();
+    } else {
+        setStatus('offline', 'No stream URL available');
+    }
+});
 
 onUnmounted(() => {
     cleanup();
@@ -216,7 +238,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="stream-player relative w-full h-full bg-black rounded overflow-hidden flex items-center justify-center group">
+  <div class="stream-player group relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg border border-white/20 bg-black">
     <video
       ref="videoRef"
       class="w-full h-full object-cover"
@@ -235,15 +257,16 @@ defineExpose({
         >
           {{ statusLabel(status) }}
         </span>
-        <span class="text-xs text-slate-400">{{ props.streamType }}</span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">{{ props.streamType }}</span>
       </div>
     </div>
 
     <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity group-hover:opacity-100">
       <button
         @click="play"
-        class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm rounded border border-white/20 backdrop-blur"
+        class="pointer-events-auto px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm rounded border border-white/20 backdrop-blur"
       >
+        <font-awesome-icon icon="rotate-right" class="mr-2" />
         Reconnect
       </button>
     </div>
@@ -253,17 +276,14 @@ defineExpose({
       class="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white"
     >
       <p class="text-sm mb-2">{{ errorMsg }}</p>
-      <button @click="play" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm">Retry</button>
+      <button @click="play" class="neo-button px-4 py-2 text-sm">
+        <font-awesome-icon icon="rotate-right" />
+        Retry
+      </button>
     </div>
 
-    <div v-if="status === 'offline'" class="absolute inset-0 flex flex-col items-center justify-center bg-[#0f172a] text-slate-400">
+    <div v-if="status === 'offline'" class="absolute inset-0 flex flex-col items-center justify-center bg-black text-slate-400">
       <p class="text-sm">Stream offline</p>
     </div>
   </div>
 </template>
-
-<style scoped>
-.stream-player video {
-    transform: scaleX(-1);
-}
-</style>

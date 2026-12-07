@@ -27,12 +27,12 @@ const error = ref('');
 const title = computed(() => (isEdit ? 'Edit Camera' : 'Add Camera'));
 
 async function fetchDevices() {
-    const response = await axiosInstance.get('/api/devices');
+    const response = await axiosInstance.get('/devices');
     devices.value = response.data.data ?? response.data;
 }
 
 async function fetchLocations() {
-    const response = await axiosInstance.get('/api/locations');
+    const response = await axiosInstance.get('/locations');
     locations.value = response.data.data ?? response.data;
 }
 
@@ -40,7 +40,7 @@ async function fetchCamera() {
     if (!route.params.id) return;
     loading.value = true;
     try {
-        const response = await axiosInstance.get(`/api/cameras/${route.params.id}`);
+        const response = await axiosInstance.get(`/cameras/${route.params.id}`);
         camera.value = { ...response.data };
     } catch (e: any) {
         error.value = e.response?.data?.message ?? 'Failed to load camera';
@@ -54,9 +54,9 @@ async function save() {
     error.value = '';
     try {
         if (isEdit) {
-            await axiosInstance.put(`/api/cameras/${route.params.id}`, camera.value);
+            await axiosInstance.put(`/cameras/${route.params.id}`, camera.value);
         } else {
-            await axiosInstance.post('/api/cameras', camera.value);
+            await axiosInstance.post('/cameras', camera.value);
         }
         router.push('/cameras');
     } catch (e: any) {
@@ -82,9 +82,10 @@ onMounted(() => {
       </div>
       <button
         @click="router.push('/cameras')"
-        class="px-5 py-2.5 text-sm text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-800 rounded-xl border border-slate-700 transition-colors"
+        class="neo-button-secondary px-5 py-2.5 text-sm"
       >
-        ← Back to Cameras
+        <font-awesome-icon icon="arrow-left" />
+        Back to Cameras
       </button>
     </div>
 
@@ -94,7 +95,7 @@ onMounted(() => {
     </div>
 
     <form @submit.prevent="save" class="space-y-6">
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6">
+      <div class="neo-panel p-6">
         <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-6">Camera Information</h3>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -105,7 +106,7 @@ onMounted(() => {
               v-model="camera.name"
               type="text"
               required
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+              class="neo-input"
               placeholder="e.g. Lobby Entrance"
             />
           </div>
@@ -116,7 +117,7 @@ onMounted(() => {
             <select
               v-model="camera.device_id"
               required
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+              class="neo-input"
             >
               <option value="">Select device</option>
               <option v-for="dev in devices" :key="dev.id" :value="dev.id">{{ dev.name }} ({{ dev.ip_address }})</option>
@@ -128,7 +129,7 @@ onMounted(() => {
             <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Location</label>
             <select
               v-model="camera.location_id"
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+              class="neo-input"
             >
               <option value="">Select location</option>
               <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
@@ -142,7 +143,7 @@ onMounted(() => {
               v-model="camera.channel"
               type="number"
               min="1"
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+              class="neo-input"
               placeholder="1"
             />
           </div>
@@ -153,7 +154,7 @@ onMounted(() => {
             <input
               v-model="camera.mainstream_url_ref"
               type="text"
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors font-mono text-xs"
+              class="neo-input font-mono text-xs"
               placeholder="rtsp://192.168.1.100:554/stream"
             />
           </div>
@@ -164,7 +165,7 @@ onMounted(() => {
             <input
               v-model="camera.substream_url_ref"
               type="text"
-              class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors font-mono text-xs"
+              class="neo-input font-mono text-xs"
               placeholder="rtsp://192.168.1.100:554/stream?subtype=1"
             />
           </div>
@@ -178,7 +179,7 @@ onMounted(() => {
               <input
                 v-model="camera.recording_capable"
                 type="checkbox"
-                class="w-5 h-5 rounded bg-slate-900 border-slate-600 text-blue-600 focus:ring-blue-500"
+                class="h-5 w-5 rounded border-white bg-black text-white focus:ring-white"
               />
               <label class="text-sm text-slate-300">Recording Capable</label>
             </div>
@@ -191,7 +192,7 @@ onMounted(() => {
           <textarea
             v-model="camera.notes"
             rows="3"
-            class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-colors"
+            class="neo-input"
             placeholder="Optional notes about this camera"
           ></textarea>
         </div>
@@ -202,14 +203,14 @@ onMounted(() => {
         <button
           type="button"
           @click="router.push('/cameras')"
-          class="px-6 py-3 text-sm font-medium text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-800 rounded-xl border border-slate-700 transition-colors"
+          class="neo-button-secondary px-6 py-3 text-sm"
         >
           Cancel
         </button>
         <button
           type="submit"
           :disabled="saving"
-          class="px-8 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2"
+          class="neo-button px-8 py-3"
         >
           <span v-if="!saving">{{ isEdit ? 'Update Camera' : 'Create Camera' }}</span>
           <span v-else>Saving...</span>

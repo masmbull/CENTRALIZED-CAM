@@ -14,9 +14,9 @@ class DeviceCredential extends Model
 
     protected $fillable = [
         'device_id',
-        'encrypted_username',
-        'encrypted_password',
-        'encrypted_rtsp_url',
+        'username',
+        'password',
+        'rtsp_url',
         'credential_version',
     ];
 
@@ -35,9 +35,9 @@ class DeviceCredential extends Model
         return $this->belongsTo(Device::class);
     }
 
-    public function getUsernameAttribute($value): string
+    public function getUsernameAttribute($value = null): string
     {
-        return decrypt($value);
+        return decrypt($this->attributes['encrypted_username']);
     }
 
     public function setUsernameAttribute($value): void
@@ -45,9 +45,9 @@ class DeviceCredential extends Model
         $this->attributes['encrypted_username'] = encrypt($value);
     }
 
-    public function getPasswordAttribute($value): string
+    public function getPasswordAttribute($value = null): string
     {
-        return decrypt($value);
+        return decrypt($this->attributes['encrypted_password']);
     }
 
     public function setPasswordAttribute($value): void
@@ -55,13 +55,14 @@ class DeviceCredential extends Model
         $this->attributes['encrypted_password'] = encrypt($value);
     }
 
-    public function getRtspUrlAttribute($value): ?string
+    public function getRtspUrlAttribute($value = null): ?string
     {
-        if (blank($value)) {
+        $encryptedUrl = $this->attributes['encrypted_rtsp_url'] ?? null;
+        if (blank($encryptedUrl)) {
             return null;
         }
 
-        return decrypt($value);
+        return decrypt($encryptedUrl);
     }
 
     public function setRtspUrlAttribute(?string $value): void

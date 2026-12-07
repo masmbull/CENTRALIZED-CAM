@@ -12,7 +12,7 @@ const error = ref('');
 async function fetchLocations() {
     loading.value = true;
     try {
-        const response = await axiosInstance.get('/api/locations');
+        const response = await axiosInstance.get('/locations');
         locations.value = response.data.data ?? response.data;
     } catch (e: any) {
         error.value = e.response?.data?.message ?? 'Failed to load locations';
@@ -27,7 +27,7 @@ function editLocation(id: string) {
 
 function deleteLocation(id: string, name: string) {
     if (confirm(`Delete location "${name}"?`)) {
-        axiosInstance.delete(`/api/locations/${id}`).then(() => {
+        axiosInstance.delete(`/locations/${id}`).then(() => {
             fetchLocations();
         });
     }
@@ -49,9 +49,9 @@ onMounted(() => {
 
       <button
         @click="router.push('/locations/new')"
-        class="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2"
+        class="neo-button"
       >
-        <span>📍</span>
+        <font-awesome-icon icon="location-dot" />
         <span>Add Location</span>
       </button>
     </div>
@@ -66,22 +66,23 @@ onMounted(() => {
       <div class="text-slate-500 text-sm">Loading locations...</div>
     </div>
 
-    <div v-else-if="locations.length === 0" class="bg-[#111827] border border-slate-800 rounded-2xl p-12 text-center">
-      <div class="text-4xl mb-4">📍</div>
+    <div v-else-if="locations.length === 0" class="neo-panel p-12 text-center">
+      <font-awesome-icon icon="location-dot" class="mb-4 text-4xl text-neutral-300" />
       <h3 class="text-lg font-semibold text-white mb-2">No locations found</h3>
       <p class="text-slate-500 text-sm">Add your first location to organize devices and cameras.</p>
       <button
         @click="router.push('/locations/new')"
-        class="mt-6 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl transition-colors"
+        class="neo-button mt-6"
       >
         Add Location
       </button>
     </div>
 
-    <div v-else class="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
-      <table class="w-full text-left">
+    <div v-else class="neo-panel overflow-hidden">
+      <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] text-left">
         <thead>
-          <tr class="border-b border-slate-800 bg-[#0a0a0a]">
+          <tr class="border-b border-white/20 bg-black">
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Name</th>
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Type</th>
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Address</th>
@@ -99,14 +100,16 @@ onMounted(() => {
               <div class="flex items-center justify-end gap-2">
                 <button
                   @click="editLocation(location.id)"
-                  class="text-xs text-purple-400 hover:text-purple-300 hover:underline px-3 py-1.5 rounded-md hover:bg-purple-500/10 transition-colors"
+                  class="neo-button-secondary px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="pen-to-square" />
                   Edit
                 </button>
                 <button
                   @click="deleteLocation(location.id, location.name)"
-                  class="ml-2 text-xs text-red-500 hover:text-red-400 hover:underline px-3 py-1.5 rounded-md hover:bg-red-500/10 transition-colors"
+                  class="neo-button-secondary ml-2 px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="trash" />
                   Delete
                 </button>
               </div>
@@ -114,6 +117,7 @@ onMounted(() => {
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
   </div>
 </template>

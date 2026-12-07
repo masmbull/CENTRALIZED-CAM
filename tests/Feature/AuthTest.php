@@ -54,6 +54,25 @@ class AuthTest extends \Tests\TestCase
         $response->assertJson(['email' => 'me@example.com', 'id' => $user->id]);
     }
 
+    public function test_rejects_a_bearer_token_that_does_not_match_an_active_token(): void
+    {
+        User::create([
+            'name' => 'Token Owner',
+            'email' => 'token-owner@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'token-owner@example.com',
+            'password' => 'password123',
+        ])->assertOk();
+
+        $response = $this->withHeader('Authorization', 'Bearer invalid-token')
+            ->getJson('/api/auth/me');
+
+        $response->assertUnauthorized();
+    }
+
     public function test_can_log_out(): void
     {
         User::create([

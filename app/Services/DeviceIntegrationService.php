@@ -35,6 +35,10 @@ class DeviceIntegrationService
         $protocol = $device->protocol ?? 'rtsp';
         $manufacturer = Str::lower($device->manufacturer ?? '');
 
+        if ($protocol === 'onvif' || $device->onvif_supported) {
+            return $this->adapters['onvif'];
+        }
+
         // Map manufacturer to specific adapter when possible
         if (Str::contains($manufacturer, ['dahua', 'dahua technology'])) {
             return $this->adapters['dahua'];
@@ -44,10 +48,6 @@ class DeviceIntegrationService
             return $this->adapters['hikvision'];
         }
 
-        if ($device->onvif_supported && isset($this->adapters['onvif'])) {
-            return $this->adapters['onvif'];
-        }
-
         return $this->adapters[$protocol] ?? $this->adapters['rtsp'];
     }
 
@@ -55,6 +55,26 @@ class DeviceIntegrationService
     {
         $adapter = $this->getAdapter($device);
         $result = $adapter->testConnection($device, $credentials);
+
+        $manufacturer = Str::lower($device->manufacturer ?? '');
+        $canTryOnvif = $device->protocol !== 'onvif'
+            && ! $device->onvif_supported
+            && Str::contains($manufacturer, ['hikvision', 'hik'])
+            && isset($result['http_status'])
+            && $result['http_status'] >= 400;
+
+        if (! ($result['ok'] ?? false) && $canTryOnvif) {
+            $onvifResult = $this->adapters['onvif']->testConnection($device, $credentials);
+
+            if ($onvifResult['ok'] ?? false) {
+                return [...$onvifResult, 'detected_protocol' => 'onvif'];
+            }
+
+            return [
+                ...$onvifResult,
+                'http_status' => $onvifResult['http_status'] ?? $result['http_status'],
+            ];
+        }
 
         return $result;
     }

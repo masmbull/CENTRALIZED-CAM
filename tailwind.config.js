@@ -20,7 +20,7 @@ export default {
                 'primary-foreground': 'hsl(var(--primary-foreground))',
             },
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Space Grotesk Variable', ...defaultTheme.fontFamily.sans],
             },
         },
     },

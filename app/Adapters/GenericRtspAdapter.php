@@ -16,15 +16,10 @@ class GenericRtspAdapter implements DeviceIntegration
 
     public function testConnection(Device $device, array $credentials): array
     {
-        $username = $credentials['username'] ?? '';
-        $password = $credentials['password'] ?? '';
-        $host = $device->ip_address;
-        $port = $device->port ?? 554;
         $channel = $credentials['channel'] ?? 1;
 
-        $rtspUrl = "rtsp://{$username}:{$password}@{$host}:{$port}/stream?channel={$channel}";
-
         try {
+            $rtspUrl = $this->buildRtspUrl($device, $credentials, $channel, true);
             $start = microtime(true);
 
             $result = Process::run([
@@ -46,29 +41,28 @@ class GenericRtspAdapter implements DeviceIntegration
                     'latency_ms' => $latencyMs,
                     'details' => [
                         'source' => 'generic_rtsp',
-                        'url' => $rtspUrl,
                     ],
                 ];
             }
 
             return [
                 'ok' => false,
-                'error' => 'FFprobe failed: ' . $result->errorOutput(),
+                'error' => 'The RTSP stream could not be opened. Check the URL, login and network access.',
             ];
         } catch (ProcessFailedException $e) {
             Log::warning('Generic RTSP test connection failed', [
                 'device_id' => $device->id,
-                'error' => $e->getMessage(),
+                'error' => 'RTSP connectivity probe failed.',
             ]);
 
-            return ['ok' => false, 'error' => $e->getMessage()];
+            return ['ok' => false, 'error' => 'The RTSP stream could not be opened. Check the URL, login and network access.'];
         } catch (\Throwable $e) {
             Log::warning('Generic RTSP test connection failed', [
                 'device_id' => $device->id,
-                'error' => $e->getMessage(),
+                'error' => 'RTSP connectivity probe failed.',
             ]);
 
-            return ['ok' => false, 'error' => $e->getMessage()];
+            return ['ok' => false, 'error' => 'The RTSP stream could not be opened. Check the URL, login and network access.'];
         }
     }
 
@@ -76,12 +70,7 @@ class GenericRtspAdapter implements DeviceIntegration
     {
         // Generic RTSP has no channel discovery capability
         // Return a single channel placeholder
-        $username = $credentials['username'] ?? '';
-        $password = $credentials['password'] ?? '';
-        $host = $device->ip_address;
-        $port = $device->port ?? 554;
-
-        $rtspUrl = "rtsp://{$username}:{$password}@{$host}:{$port}/stream";
+        $rtspUrl = $this->buildRtspUrl($device, $credentials, 1, false);
 
         return [
             'ok' => true,
@@ -121,5 +110,33 @@ class GenericRtspAdapter implements DeviceIntegration
     public function supportsRecording(): bool
     {
         return false;
+    }
+
+    private function buildRtspUrl(Device $device, array $credentials, int $channel, bool $includeCredentials): string
+    {
+        $url = $credentials['rtsp_url'] ?? null;
+        if (filled($url)) {
+            $url = str_replace(
+                ['{channel}', '{subtype}'],
+                [(string) $channel, '0'],
+                $url
+            );
+        } else {
+            $url = sprintf('rtsp://%s:%d/stream?channel=%d', $device->ip_address, $device->port ?? 554, $channel);
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            throw new \InvalidArgumentException('A valid RTSP URL is required.');
+        }
+
+        $authority = $includeCredentials
+            ? rawurlencode($credentials['username'] ?? '') . ':' . rawurlencode($credentials['password'] ?? '') . '@'
+            : '';
+        $host = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $path = $parts['path'] ?? '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+
+        return "{$parts['scheme']}://{$authority}{$host}{$path}{$query}";
     }
 }

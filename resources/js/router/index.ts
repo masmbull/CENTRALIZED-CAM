@@ -51,9 +51,21 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
+        path: '/users',
+        name: 'users',
+        component: () => import('@/views/UsersView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/devices',
         name: 'devices',
         component: () => import('@/views/DevicesView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/device-guide',
+        name: 'device-guide',
+        component: () => import('@/views/DeviceGuideView.vue'),
         meta: { requiresAuth: true },
     },
     {

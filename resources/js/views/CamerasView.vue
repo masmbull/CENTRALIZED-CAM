@@ -12,7 +12,7 @@ const error = ref('');
 async function fetchCameras() {
     loading.value = true;
     try {
-        const response = await axiosInstance.get('/api/cameras');
+        const response = await axiosInstance.get('/cameras');
         cameras.value = response.data.data ?? response.data;
     } catch (e: any) {
         error.value = e.response?.data?.message ?? 'Failed to load cameras';
@@ -22,14 +22,14 @@ async function fetchCameras() {
 }
 
 function startStream(camera: any) {
-    axiosInstance.post(`/api/cameras/${camera.id}/stream/start`, { stream_type: 'main' }).then(() => {
+    axiosInstance.post(`/cameras/${camera.id}/stream/start`, { stream_type: 'main' }).then(() => {
         alert('Stream started');
         fetchCameras();
     }).catch(() => alert('Failed to start stream'));
 }
 
 function stopStream(camera: any) {
-    axiosInstance.post(`/api/cameras/${camera.id}/stream/stop`, { stream_type: 'main' }).then(() => {
+    axiosInstance.post(`/cameras/${camera.id}/stream/stop`, { stream_type: 'main' }).then(() => {
         alert('Stream stopped');
         fetchCameras();
     }).catch(() => alert('Failed to stop stream'));
@@ -41,7 +41,7 @@ function editCamera(id: string) {
 
 function deleteCamera(id: string, name: string) {
     if (confirm(`Delete camera "${name}"?`)) {
-        axiosInstance.delete(`/api/cameras/${id}`).then(() => {
+        axiosInstance.delete(`/cameras/${id}`).then(() => {
             fetchCameras();
         });
     }
@@ -58,14 +58,16 @@ onMounted(() => {
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         <h1 class="text-3xl font-bold text-white tracking-tight">Cameras</h1>
-        <p class="text-slate-400 mt-1">Manage camera channels and streaming</p>
+        <p class="text-slate-400 mt-1">
+          Cameras are individual channels. Add a DVR or CCTV under DVR &amp; CCTV, then discover its channels here.
+        </p>
       </div>
 
       <button
         @click="router.push('/cameras/new')"
-        class="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2"
+        class="neo-button"
       >
-        <span>🎥</span>
+        <font-awesome-icon icon="camera" />
         <span>Add Camera</span>
       </button>
     </div>
@@ -76,20 +78,20 @@ onMounted(() => {
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+      <div class="neo-panel p-5">
         <p class="text-xs text-slate-500 uppercase font-semibold">Total</p>
         <p class="text-2xl font-bold text-white">{{ cameras.length }}</p>
       </div>
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5">
+      <div class="neo-panel p-5">
         <p class="text-xs text-slate-500 uppercase font-semibold">Streaming</p>
         <p class="text-2xl font-bold text-green-400">{{ cameras.filter((c: any) => c.streaming_status === 'streaming').length }}</p>
       </div>
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5">
+      <div class="neo-panel p-5">
         <p class="text-xs text-slate-500 uppercase font-semibold">Stopped</p>
         <p class="text-2xl font-bold text-slate-400">{{ cameras.filter((c: any) => c.streaming_status === 'stopped').length }}</p>
       </div>
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5">
+      <div class="neo-panel p-5">
         <p class="text-xs text-slate-500 uppercase font-semibold">Error</p>
         <p class="text-2xl font-bold text-red-400">{{ cameras.filter((c: any) => c.connection_status === 'error').length }}</p>
       </div>
@@ -100,22 +102,23 @@ onMounted(() => {
       <div class="text-slate-500 text-sm">Loading cameras...</div>
     </div>
 
-    <div v-else-if="cameras.length === 0" class="bg-[#111827] border border-slate-800 rounded-2xl p-12 text-center">
-      <div class="text-4xl mb-4">🎥</div>
+    <div v-else-if="cameras.length === 0" class="neo-panel p-12 text-center">
+      <font-awesome-icon icon="camera" class="mb-4 text-4xl text-neutral-300" />
       <h3 class="text-lg font-semibold text-white mb-2">No cameras found</h3>
       <p class="text-slate-500 text-sm">Add cameras from your devices first.</p>
       <button
         @click="router.push('/cameras/new')"
-        class="mt-6 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl transition-colors"
+        class="neo-button mt-6"
       >
         Add Camera
       </button>
     </div>
 
-    <div v-else class="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
-      <table class="w-full text-left">
+    <div v-else class="neo-panel overflow-hidden">
+      <div class="overflow-x-auto">
+      <table class="w-full min-w-[760px] text-left">
         <thead>
-          <tr class="border-b border-slate-800 bg-[#0a0a0a]">
+          <tr class="border-b border-white/20 bg-black">
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Name</th>
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Device</th>
             <th class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Channel</th>
@@ -162,27 +165,31 @@ onMounted(() => {
                 <button
                   v-if="camera.streaming_status === 'streaming'"
                   @click="stopStream(camera)"
-                  class="text-xs text-red-400 hover:text-red-300 hover:underline px-3 py-1.5 rounded-md hover:bg-red-500/10 transition-colors"
+                  class="neo-button-secondary px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="stop" />
                   Stop Stream
                 </button>
                 <button
                   v-else
                   @click="startStream(camera)"
-                  class="text-xs text-green-400 hover:text-green-300 hover:underline px-3 py-1.5 rounded-md hover:bg-green-500/10 transition-colors"
+                  class="neo-button-secondary px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="play" />
                   Start Stream
                 </button>
                 <button
                   @click="editCamera(camera.id)"
-                  class="ml-2 text-xs text-purple-400 hover:text-purple-300 hover:underline px-3 py-1.5 rounded-md hover:bg-purple-500/10 transition-colors"
+                  class="neo-button-secondary ml-2 px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="pen-to-square" />
                   Edit
                 </button>
                 <button
                   @click="deleteCamera(camera.id, camera.name)"
-                  class="ml-2 text-xs text-red-500 hover:text-red-400 hover:underline px-3 py-1.5 rounded-md hover:bg-red-500/10 transition-colors"
+                  class="neo-button-secondary ml-2 px-3 py-1.5 text-xs"
                 >
+                  <font-awesome-icon icon="trash" />
                   Delete
                 </button>
               </div>
@@ -190,6 +197,7 @@ onMounted(() => {
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
   </div>
 </template>

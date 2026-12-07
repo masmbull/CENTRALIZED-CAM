@@ -76,7 +76,7 @@ function setLayout(key: string) {
       <div
         v-for="slot in visibleSlots"
         :key="slot.index"
-        class="relative bg-[#0f172a] border border-slate-700 rounded overflow-hidden flex items-center justify-center"
+        class="relative flex items-center justify-center overflow-hidden rounded-lg border-2 border-white/40 bg-black"
         :class="tileClass"
       >
         <div v-if="slot.stream" class="w-full h-full flex flex-col">
@@ -103,9 +103,9 @@ function setLayout(key: string) {
             class="flex-1"
           />
         </div>
-        <div v-else class="w-full h-full flex flex-col items-center justify-center text-slate-500">
-          <div class="text-2xl text-slate-700 mb-1">◆</div>
-          <p class="text-xs uppercase tracking-wider font-semibold">Empty slot</p>
+        <div v-else class="flex h-full w-full flex-col items-center justify-center text-slate-500">
+          <font-awesome-icon icon="video" class="mb-2 text-2xl text-neutral-700" />
+          <p class="text-xs font-semibold uppercase tracking-wider">Empty slot</p>
         </div>
       </div>
     </div>
@@ -116,10 +116,10 @@ function setLayout(key: string) {
         :key="key"
         @click="setLayout(String(key))"
         :class="[
-          'px-3 py-1 text-xs rounded border transition',
+          'rounded border-2 px-3 py-1 text-xs font-semibold transition',
           model === String(key)
-            ? 'bg-blue-600 text-white border-blue-500'
-            : 'bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700',
+            ? 'border-white bg-white text-black'
+            : 'border-neutral-600 bg-black text-slate-300 hover:border-white',
         ]"
       >
         {{ label }}

@@ -41,8 +41,13 @@ class AuthController extends Controller
 
         $user->update(['last_login_at' => now()]);
 
+        $user->load('role.permissions');
+
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'role_id', 'is_active']),
+            'user' => [
+                ...$user->only(['id', 'name', 'email', 'role_id', 'is_active']),
+                'permissions' => $user->role?->permissions->pluck('name')->values()->all() ?? [],
+            ],
             'token' => $token->token,
             'expires_at' => $token->expires_at,
         ]);
@@ -57,6 +62,9 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($request->user()->load('role'));
+        $user = $request->user()->load('role.permissions');
+        $user->setAttribute('permissions', $user->role?->permissions->pluck('name')->values()->all() ?? []);
+
+        return response()->json($user);
     }
 }

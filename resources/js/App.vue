@@ -1,57 +1,56 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Sidebar from '@/components/layout/Sidebar.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
+const isSidebarOpen = ref(false);
 
 const isAuthenticated = computed(() => !!auth.token);
 
-function handleLogin() {
-    router.push('/login');
-}
+onMounted(() => {
+    if (auth.token && !auth.user?.permissions) {
+        void auth.me().catch((error: unknown) => {
+            console.error('Unable to load the signed-in user profile.', error);
+        });
+    }
+});
 
-function handleLogout() {
-    auth.logout();
-    router.push('/');
+async function handleLogout() {
+    await auth.logout();
+    isSidebarOpen.value = false;
+    await router.replace('/');
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0a0a0a] text-slate-200">
+  <div class="min-h-screen text-slate-200">
     <!-- Sidebar (authenticated only) -->
-    <Sidebar v-if="isAuthenticated" />
+    <Sidebar
+      v-if="isAuthenticated"
+      :open="isSidebarOpen"
+      @close="isSidebarOpen = false"
+    />
 
     <main :class="[isAuthenticated ? 'lg:pl-64' : '', 'transition-all duration-300']">
-      <!-- Top bar (landing) -->
-      <header v-if="!isAuthenticated" class="border-b border-slate-900 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
-            <div class="flex flex-col">
-              <span class="text-sm font-bold tracking-tighter text-white uppercase">CCTV</span>
-              <span class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">Centralized Monitor</span>
-            </div>
-          </div>
+      <header v-if="isAuthenticated" class="sticky top-0 z-40 flex h-14 items-center border-b-2 border-white/50 bg-black/85 px-4 backdrop-blur-md sm:px-6">
+        <div class="mx-auto flex w-full max-w-7xl items-center justify-between">
           <button
-            @click="handleLogin"
-            class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all border border-blue-500/30"
+            class="mr-3 rounded-lg border-2 border-white/70 px-3 py-2 text-sm font-semibold text-white hover:bg-white hover:text-black lg:hidden"
+            aria-label="Open navigation menu"
+            :aria-expanded="isSidebarOpen"
+            @click="isSidebarOpen = true"
           >
-            Sign In
+            <font-awesome-icon icon="bars" />
+            <span class="sr-only">Menu</span>
           </button>
-        </div>
-      </header>
-
-      <!-- Top bar (authenticated) -->
-      <header v-else class="border-b border-slate-800 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 hidden lg:block">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
+            <font-awesome-icon icon="video" class="text-lg text-white" />
             <div class="flex flex-col">
-              <span class="text-sm font-bold tracking-tighter text-white uppercase">CCTV</span>
-              <span class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">Centralized Monitor</span>
+              <span class="text-sm font-bold tracking-tight text-white uppercase">CCTV</span>
+              <span class="text-[10px] font-semibold tracking-[0.18em] text-neutral-400 uppercase">Centralized Monitor</span>
             </div>
           </div>
           <div class="flex items-center gap-4">
@@ -60,8 +59,9 @@ function handleLogout() {
             </span>
             <button
               @click="handleLogout"
-              class="text-xs text-slate-400 hover:text-white transition font-medium"
+              class="neo-button-secondary px-3 py-2 text-xs"
             >
+              <font-awesome-icon icon="right-from-bracket" />
               Sign out
             </button>
           </div>

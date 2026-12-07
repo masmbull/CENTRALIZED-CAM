@@ -19,9 +19,9 @@ class EnsureApiTokenIsValid
         }
 
         $token = ApiToken::where('token', $bearer)
-            ->whereNull('expires_at')
-            ->orWhere(function ($q) {
-                $q->where('expires_at', '>', now());
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
             })
             ->with('user')
             ->first();

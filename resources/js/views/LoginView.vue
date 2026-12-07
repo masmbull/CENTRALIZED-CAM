@@ -8,6 +8,7 @@ const auth = useAuthStore();
 
 const email = ref('');
 const password = ref('');
+const passwordVisible = ref(false);
 const loading = ref(false);
 const error = ref('');
 
@@ -27,52 +28,72 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-[#0f172a]">
-    <div class="w-full max-w-md p-6 space-y-6">
-      <div class="flex items-center gap-2 mb-8">
-        <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-        <span class="font-semibold tracking-tight text-sm uppercase text-slate-400">CCTV</span>
-        <span class="font-semibold text-sm">Centralized Monitor</span>
+  <div class="flex min-h-[calc(100vh-7rem)] items-center justify-center">
+    <div class="neo-panel w-full max-w-md space-y-6 p-7 sm:p-9">
+      <div class="mb-8 flex items-center gap-3">
+        <font-awesome-icon icon="video" class="text-2xl text-white" />
+        <div>
+          <span class="block text-sm font-bold tracking-tight uppercase">CCTV</span>
+          <span class="block text-[10px] font-semibold tracking-[0.18em] text-neutral-400 uppercase">Centralized Monitor</span>
+        </div>
       </div>
 
-      <h1 class="text-2xl font-bold text-white">Sign in</h1>
-      <p class="text-sm text-slate-400">Access the centralized CCTV management system.</p>
+      <div>
+        <p class="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-neutral-400">Secure access</p>
+        <h1 class="text-3xl font-bold">Sign in</h1>
+        <p class="mt-2 text-sm text-slate-400">Access your centralized camera workspace.</p>
+      </div>
 
       <form @submit.prevent="handleLogin" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Email address</label>
+          <label for="login-email" class="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-300">Email address</label>
           <input
+            id="login-email"
             v-model="email"
             type="email"
             required
-            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            autocomplete="username"
+            class="neo-input text-sm"
             placeholder="you@company.local"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
-          <input
-            v-model="password"
-            type="password"
-            required
-            class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
+          <label for="login-password" class="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-300">Password</label>
+          <div class="relative">
+            <input
+              id="login-password"
+              v-model="password"
+              :type="passwordVisible ? 'text' : 'password'"
+              required
+              autocomplete="current-password"
+              class="neo-input pr-12 text-sm"
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 right-0 flex items-center px-4 text-neutral-400 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              :aria-label="passwordVisible ? 'Hide password' : 'Show password'"
+              :aria-pressed="passwordVisible"
+              @click="passwordVisible = !passwordVisible"
+            >
+              <font-awesome-icon :icon="passwordVisible ? 'eye-slash' : 'eye'" />
+            </button>
+          </div>
         </div>
 
         <button
           type="submit"
           :disabled="loading"
-          class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition"
+          class="neo-button w-full text-sm"
         >
+          <font-awesome-icon icon="arrow-right" />
           Sign in
         </button>
       </form>
 
-      <p v-if="error" class="text-sm text-red-400">{{ error }}</p>
-
-      <p class="text-xs text-slate-500 text-center">
-        Demo credentials: admin@cctv.local / admin123
+      <p v-if="error" role="alert" class="flex items-start gap-2 text-sm text-red-400">
+        <font-awesome-icon icon="circle-exclamation" class="mt-0.5 shrink-0" />
+        {{ error }}
       </p>
     </div>
   </div>

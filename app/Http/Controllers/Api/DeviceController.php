@@ -7,7 +7,6 @@ use App\Http\Requests\Device\DeviceCredentialRequest;
 use App\Http\Requests\Device\DeviceRequest;
 use App\Http\Resources\DeviceResource;
 use App\Jobs\Streaming\DiscoverChannelsJob;
-use App\Jobs\Streaming\ValidateRtspStream;
 use App\Models\Device;
 use App\Services\DeviceIntegrationService;
 use Illuminate\Http\Request;
@@ -36,11 +35,26 @@ class DeviceController extends Controller
         ]));
     }
 
+    public function manufacturers(): JsonResponse
+    {
+        $this->authorize('viewAny', Device::class);
+
+        $manufacturers = Device::query()
+            ->whereNotNull('manufacturer')
+            ->where('manufacturer', '<>', '')
+            ->distinct()
+            ->orderBy('manufacturer')
+            ->pluck('manufacturer')
+            ->values();
+
+        return response()->json(['data' => $manufacturers]);
+    }
+
     public function store(DeviceRequest $request): JsonResponse
     {
         $device = Device::create($request->validated());
 
-        return response()->json(new DeviceResource($device->load('location')), 201);
+        return response()->json(new DeviceResource($device->load('location', 'credential')), 201);
     }
 
     public function show(Request $request, Device $device): JsonResponse
@@ -56,7 +70,7 @@ class DeviceController extends Controller
 
         $device->update($request->validated());
 
-        return response()->json(new DeviceResource($device->load('location')));
+        return response()->json(new DeviceResource($device->load('location', 'credential')));
     }
 
     public function destroy(Device $device): JsonResponse
@@ -86,22 +100,70 @@ class DeviceController extends Controller
         ]);
     }
 
-    public function testConnection(Request $request, Device $device): JsonResponse
+    public function testConnection(Request $request, Device $device, DeviceIntegrationService $integration): JsonResponse
     {
         $this->authorize('test-connection', $device);
 
-        // Validate RTSP connectivity for each camera on the device.
-        foreach ($device->cameras as $camera) {
-            ValidateRtspStream::dispatch($camera, 'main');
+        $credential = $device->credential;
+        if (! $credential) {
+            return response()->json([
+                'message' => 'Save the device login before testing its connection.',
+                'status' => 'missing_credentials',
+            ], 422);
         }
 
+        $result = $integration->testConnection($device, [
+            'username' => $credential->username,
+            'password' => $credential->password,
+            'rtsp_url' => $credential->rtsp_url,
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            $message = match ((int) ($result['http_status'] ?? 0)) {
+                401 => 'The NVR responded but rejected the saved login (HTTP 401). Verify the saved username and password are the ONVIF account credentials, and confirm ONVIF is enabled after reboot.',
+                403 => 'The NVR accepted the connection but denied this account access. Check the ONVIF account permissions.',
+                404 => 'The NVR responded, but the ONVIF service endpoint was not found. Confirm ONVIF is enabled and the HTTP port is correct.',
+                default => 'The connection could not be completed. Check the NVR address, HTTP port, ONVIF setting, and whether the application server can reach this network.',
+            };
+            $device->update([
+                'status' => 'error',
+                'last_error' => $message,
+            ]);
+
+            return response()->json([
+                'message' => $message,
+                'status' => 'error',
+            ], 422);
+        }
+
+        $updates = [
+            'status' => 'online',
+            'last_error' => null,
+            'last_connected_at' => now(),
+        ];
+
+        if (($result['detected_protocol'] ?? null) === 'onvif') {
+            $updates['protocol'] = 'onvif';
+            $updates['onvif_supported'] = true;
+        }
+
+        $device->update($updates);
+
         return response()->json([
-            'message' => 'Connection test queued for device cameras',
+            'message' => ($result['detected_protocol'] ?? null) === 'onvif'
+                ? 'Connection verified using ONVIF. The device settings were updated automatically.'
+                : 'Device connection verified.',
+            'status' => 'online',
+            'latency_ms' => $result['latency_ms'] ?? null,
+            'details' => array_intersect_key(
+                $result['details'] ?? [],
+                array_flip(['manufacturer', 'model', 'firmware'])
+            ),
             'device_id' => $device->id,
         ]);
     }
 
-    public function discoverChannels(Request $request, Device $device, DeviceIntegrationService $integration): JsonResponse
+    public function discoverChannels(Request $request, Device $device): JsonResponse
     {
         $this->authorize('discover-channels', $device);
 
@@ -112,13 +174,6 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
             ], 400);
         }
-
-        $credentials = [
-            'username' => $credential->username,
-            'password' => $credential->password,
-            'rtsp_url' => $credential->rtsp_url,
-            'channel' => 1,
-        ];
 
         DiscoverChannelsJob::dispatch($device->id, $request->user()->id);
 

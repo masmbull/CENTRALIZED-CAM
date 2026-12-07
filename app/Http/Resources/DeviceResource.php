@@ -25,6 +25,7 @@ class DeviceResource extends JsonResource
             'last_error' => $this->last_error,
             'status' => $this->status,
             'health_check_interval_sec' => $this->health_check_interval_sec,
+            'credentials_configured' => $this->whenLoaded('credential', fn () => $this->credential !== null),
             'location' => $this->whenLoaded('location', fn () => $this->location->only(['id', 'name', 'type'])),
             'credential' => $this->when($request->user()->can('device.view-credentials'), fn () => [
                 'credential_version' => $this->credential?->credential_version,

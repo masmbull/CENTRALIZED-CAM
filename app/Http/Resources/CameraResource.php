@@ -16,8 +16,8 @@ class CameraResource extends JsonResource
             'name' => $this->name,
             'channel' => $this->channel,
             // URL references WITHOUT credentials — frontend never sees RTSP credentials
-            'mainstream_url_ref' => $this->mainstream_url_ref,
-            'substream_url_ref' => $this->substream_url_ref,
+            'mainstream_url_ref' => $this->safeUrlReference($this->mainstream_url_ref),
+            'substream_url_ref' => $this->safeUrlReference($this->substream_url_ref),
             'connection_status' => $this->connection_status,
             'streaming_status' => $this->streaming_status,
             'recording_capable' => $this->recording_capable,
@@ -36,5 +36,23 @@ class CameraResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
+    }
+
+    private function safeUrlReference(?string $url): ?string
+    {
+        if (blank($url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return null;
+        }
+
+        $host = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $path = $parts['path'] ?? '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+
+        return "{$parts['scheme']}://{$host}{$path}{$query}";
     }
 }

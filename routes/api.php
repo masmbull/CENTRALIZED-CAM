@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CameraController;
 use App\Http\Controllers\Api\StreamController;
 use App\Http\Controllers\Api\PlaybackController;
 use App\Http\Controllers\Api\RecordingController;
+use App\Http\Controllers\Api\UserController;
 
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
@@ -16,10 +17,13 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth.api')->group(function () {
+    Route::apiResource('users', UserController::class);
+
     Route::apiResource('locations', LocationController::class)->except(['show']);
     Route::get('locations/tree', [LocationController::class, 'tree']);
     Route::get('locations/{location}', [LocationController::class, 'show'])->middleware('can:view,location');
 
+    Route::get('devices/manufacturers', [DeviceController::class, 'manufacturers']);
     Route::apiResource('devices', DeviceController::class);
     Route::post('devices/{device}/credentials', [DeviceController::class, 'credentials'])->middleware('can:manage-credentials,device');
     Route::post('devices/{device}/test-connection', [DeviceController::class, 'testConnection'])->middleware('can:test-connection,device');

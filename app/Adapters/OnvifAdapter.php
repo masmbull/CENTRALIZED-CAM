@@ -5,6 +5,7 @@ namespace App\Adapters;
 use App\Contracts\DeviceIntegration;
 use App\Models\Camera;
 use App\Models\Device;
+use App\Support\DigestHttpClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Carbon;
@@ -25,15 +26,15 @@ class OnvifAdapter implements DeviceIntegration
         $url = "http://{$host}:{$port}/onvif/device_service";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
             $start = microtime(true);
 
-            $response = $client->post($url, [
+            $response = DigestHttpClient::request($client, 'POST', $url, [
                 'body' => $this->soapEnvelope('GetDeviceInformation'),
                 'headers' => [
                     'Content-Type' => 'application/soap+xml; charset=utf-8',
                 ],
-            ]);
+            ], $username, $password);
 
             $latencyMs = (int) ((microtime(true) - $start) * 1000);
 
@@ -58,14 +59,22 @@ class OnvifAdapter implements DeviceIntegration
                 return ['ok' => true, 'latency_ms' => $latencyMs];
             }
 
-            return ['ok' => false, 'error' => 'Unexpected response: ' . $response->getStatusCode()];
+            return [
+                'ok' => false,
+                'http_status' => $response->getStatusCode(),
+                'error' => 'Unexpected ONVIF response.',
+            ];
         } catch (RequestException $e) {
             Log::warning('ONVIF test connection failed', [
                 'device_id' => $device->id,
                 'error' => $e->getMessage(),
             ]);
 
-            return ['ok' => false, 'error' => $e->getMessage()];
+            return [
+                'ok' => false,
+                'http_status' => $e->getResponse()?->getStatusCode(),
+                'error' => $e->getMessage(),
+            ];
         } catch (\Throwable $e) {
             Log::warning('ONVIF test connection failed', [
                 'device_id' => $device->id,
@@ -86,16 +95,16 @@ class OnvifAdapter implements DeviceIntegration
         $baseUrl = "http://{$host}:{$port}";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
 
             // Get profiles from media service
             $mediaUrl = "{$baseUrl}/onvif/media_service";
-            $profilesResponse = $client->post($mediaUrl, [
+            $profilesResponse = DigestHttpClient::request($client, 'POST', $mediaUrl, [
                 'body' => $this->soapEnvelope('GetProfiles'),
                 'headers' => [
                     'Content-Type' => 'application/soap+xml; charset=utf-8',
                 ],
-            ]);
+            ], $username, $password);
 
             if ($profilesResponse->getStatusCode() !== 200) {
                 return ['ok' => false, 'channels' => [], 'error' => 'Failed to get profiles'];
@@ -124,7 +133,7 @@ class OnvifAdapter implements DeviceIntegration
 
             foreach ($profiles as $profile) {
                 // Get stream URI for each profile
-                $streamUriResponse = $client->post($mediaUrl, [
+                $streamUriResponse = DigestHttpClient::request($client, 'POST', $mediaUrl, [
                     'body' => $this->soapEnvelope('GetStreamUri', [
                         'ProfileToken' => $profile['token'],
                         'StreamSetup' => [
@@ -137,7 +146,7 @@ class OnvifAdapter implements DeviceIntegration
                     'headers' => [
                         'Content-Type' => 'application/soap+xml; charset=utf-8',
                     ],
-                ]);
+                ], $username, $password);
 
                 $rtspUrl = null;
                 if ($streamUriResponse->getStatusCode() === 200) {
@@ -190,12 +199,12 @@ class OnvifAdapter implements DeviceIntegration
         $baseUrl = "http://{$host}:{$port}";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
 
             // ONVIF Profile G recording search via RecordingControl service
             $recordingUrl = "{$baseUrl}/onvif/recording_service";
 
-            $response = $client->post($recordingUrl, [
+            $response = DigestHttpClient::request($client, 'POST', $recordingUrl, [
                 'body' => $this->soapEnvelope('GetRecordings', [
                     'SourceToken' => $camera->id . '_' . $camera->channel,
                     'StartTime' => $start->toISOString(),
@@ -204,7 +213,7 @@ class OnvifAdapter implements DeviceIntegration
                 'headers' => [
                     'Content-Type' => 'application/soap+xml; charset=utf-8',
                 ],
-            ]);
+            ], $username, $password);
 
             if ($response->getStatusCode() !== 200) {
                 return [
@@ -275,11 +284,11 @@ class OnvifAdapter implements DeviceIntegration
         $baseUrl = "http://{$host}:{$port}";
 
         try {
-            $client = new Client(['timeout' => $this->timeout, 'auth' => [$username, $password]]);
+            $client = new Client(['timeout' => $this->timeout]);
 
             $replayUrl = "{$baseUrl}/onvif/replay_service";
 
-            $response = $client->post($replayUrl, [
+            $response = DigestHttpClient::request($client, 'POST', $replayUrl, [
                 'body' => $this->soapEnvelope('GetReplayUri', [
                     'RecordingToken' => $segmentIdOrTime,
                     'Time' => now()->toISOString(),
@@ -287,7 +296,7 @@ class OnvifAdapter implements DeviceIntegration
                 'headers' => [
                     'Content-Type' => 'application/soap+xml; charset=utf-8',
                 ],
-            ]);
+            ], $username, $password);
 
             if ($response->getStatusCode() !== 200) {
                 return [
