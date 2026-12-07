@@ -41,8 +41,14 @@ jobs:
           MEDIAMTX_CONFIG: ${{ secrets.MEDIAMTX_CONFIG }}
           APP_URL: ${{ vars.APP_URL }}
           ALLOWED_DEVICE_SUBNET: ${{ vars.ALLOWED_DEVICE_SUBNET }}
+          NGINX_HTTP_PORT: ${{ vars.NGINX_HTTP_PORT }}
         run: |
           umask 077
+          nginx_http_port="${NGINX_HTTP_PORT:-8080}"
+          if ! [[ "$nginx_http_port" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$nginx_http_port" -gt 65535 ]; then
+            echo "::error::NGINX_HTTP_PORT must be a port number between 1 and 65535."
+            exit 1
+          fi
           if [ -n "$DEPLOY_ENV_FILE" ]; then
             printf '%s' "$DEPLOY_ENV_FILE" > .env
           else
@@ -70,7 +76,7 @@ jobs:
                   echo "::error::Could not detect the server LAN IP. Set the APP_URL environment variable."
                   exit 1
                 fi
-                app_url="http://${server_ip}"
+                app_url="http://${server_ip}:${nginx_http_port}"
               fi
 
               set_env "$config_file" APP_ENV production
@@ -113,6 +119,7 @@ jobs:
           fi
 
           echo "COMPOSE_PROJECT_NAME=centralized-cam" >> "$GITHUB_ENV"
+          echo "NGINX_HTTP_PORT=${nginx_http_port}" >> "$GITHUB_ENV"
           echo "APP_IMAGE=ghcr.io/masmbull/centralized-cam-app:sha-${DEPLOY_SHA}" >> "$GITHUB_ENV"
           echo "FRONTEND_IMAGE=ghcr.io/masmbull/centralized-cam-frontend:sha-${DEPLOY_SHA}" >> "$GITHUB_ENV"
 
@@ -140,7 +147,7 @@ jobs:
       - name: Verify deployment health
         run: |
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1/up >/dev/null 2>&1 \
+            if curl -fsS "http://127.0.0.1:${NGINX_HTTP_PORT}/up" >/dev/null 2>&1 \
               && curl -fsS http://127.0.0.1:5173/ >/dev/null 2>&1; then
               echo "API and frontend are responding."
               exit 0
