@@ -20,49 +20,47 @@ function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0f172a] text-slate-100">
+  <div class="min-h-screen bg-[#0a0a0a] text-slate-200">
     <!-- Sidebar (authenticated only) -->
     <Sidebar v-if="isAuthenticated" />
 
-    <!-- Main content -->
-    <main
-      :class="[
-        'transition-all duration-300',
-        isAuthenticated ? 'lg:pl-64' : '',
-      ]"
-    >
-      <!-- Top nav for landing page -->
-      <header v-if="!isAuthenticated" class="border-b border-slate-800 bg-[#0f172a]/80 backdrop-blur sticky top-0 z-40 px-4 py-3">
+    <main :class="[isAuthenticated ? 'lg:pl-64' : '', 'transition-all duration-300']">
+      <!-- Top bar (landing) -->
+      <header v-if="!isAuthenticated" class="border-b border-slate-900 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
         <div class="max-w-7xl mx-auto flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span class="font-semibold tracking-tight uppercase text-xs text-slate-400">CCTV</span>
-            <span class="font-semibold tracking-tight text-sm">Centralized Monitor</span>
+            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
+            <div class="flex flex-col">
+              <span class="text-sm font-bold tracking-tighter text-white uppercase">CCTV</span>
+              <span class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">Centralized Monitor</span>
+            </div>
           </div>
           <button
             @click="handleLogin"
-            class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded transition"
+            class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all border border-blue-500/30"
           >
-            Masuk
+            Sign In
           </button>
         </div>
       </header>
 
-      <!-- Top bar for authenticated views -->
-      <header v-else class="border-b border-slate-700 bg-[#0f172a]/80 backdrop-blur sticky top-0 z-40 px-4 py-3 hidden lg:block">
+      <!-- Top bar (authenticated) -->
+      <header v-else class="border-b border-slate-800 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 hidden lg:block">
         <div class="max-w-7xl mx-auto flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span class="font-semibold tracking-tight uppercase text-xs text-slate-400">CCTV</span>
-            <span class="font-semibold tracking-tight text-sm">Centralized Monitor</span>
+            <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]"></div>
+            <div class="flex flex-col">
+              <span class="text-sm font-bold tracking-tighter text-white uppercase">CCTV</span>
+              <span class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">Centralized Monitor</span>
+            </div>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-400">
+          <div class="flex items-center gap-4">
+            <span class="text-xs text-slate-400 hidden sm:block">
               {{ auth.user?.name }} ({{ auth.user?.email }})
             </span>
             <button
               @click="handleLogout"
-              class="text-xs text-slate-400 hover:text-white transition"
+              class="text-xs text-slate-400 hover:text-white transition font-medium"
             >
               Sign out
             </button>
@@ -70,7 +68,7 @@ function handleLogout() {
         </div>
       </header>
 
-      <div class="p-4 sm:p-6 lg:p-8">
+      <div class="p-6 sm:p-8 lg:p-10">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />

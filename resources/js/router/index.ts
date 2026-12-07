@@ -3,6 +3,9 @@ import { useAuthStore } from '@/stores/auth';
 import LoginView from '@/views/LoginView.vue';
 import LandingView from '@/views/LandingView.vue';
 import DashboardView from '@/views/DashboardView.vue';
+import DeviceFormView from '@/views/DeviceFormView.vue';
+import CameraFormView from '@/views/CameraFormView.vue';
+import LocationFormView from '@/views/LocationFormView.vue';
 
 const routes = [
     {
@@ -36,15 +39,51 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
+        path: '/locations/new',
+        name: 'locations-new',
+        component: LocationFormView,
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/locations/:id',
+        name: 'locations-edit',
+        component: LocationFormView,
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/devices',
         name: 'devices',
         component: () => import('@/views/DevicesView.vue'),
         meta: { requiresAuth: true },
     },
     {
+        path: '/devices/new',
+        name: 'devices-new',
+        component: DeviceFormView,
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/devices/:id',
+        name: 'devices-edit',
+        component: DeviceFormView,
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/cameras',
         name: 'cameras',
         component: () => import('@/views/CamerasView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/cameras/new',
+        name: 'cameras-new',
+        component: CameraFormView,
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/cameras/:id',
+        name: 'cameras-edit',
+        component: CameraFormView,
         meta: { requiresAuth: true },
     },
     {
