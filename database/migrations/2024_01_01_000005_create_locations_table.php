@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('locations', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('company_id')->nullable()->constrained('locations')->nullOnDelete();
+            $table->uuid('company_id')->nullable();
             $table->string('name');
             $table->string('type'); // company, building, floor, area
             $table->string('address')->nullable();
@@ -21,6 +21,10 @@ return new class extends Migration
             $table->index('company_id');
             $table->index('type');
             $table->index('path');
+        });
+
+        Schema::table('locations', function (Blueprint $table) {
+            $table->foreign('company_id')->references('id')->on('locations')->nullOnDelete();
         });
     }
 
