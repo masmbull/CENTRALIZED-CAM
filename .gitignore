@@ -35,6 +35,7 @@ Thumbs.db
 # Logs
 *.log
 /storage/logs/*.log
+/storage/framework/*
 
 # MediaMTX
 infra/mediamtx/media-mtx.yml
