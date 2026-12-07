@@ -45,6 +45,12 @@ class DevicePolicy
         return $user->can('device.test_connection');
     }
 
+    public function discoverChannels(User $user, Device $device): bool
+    {
+        return $user->can('device.discover_channels')
+            || optional($device->location)?->id && $user->hasLocationPermission($device->location);
+    }
+
     public function manage(User $user): bool
     {
         return $user->can('device.create') || $user->can('device.edit') || $user->can('device.delete');

@@ -48,6 +48,7 @@ infra/mediamtx/media-mtx.yml
 
 # Test artifacts
 /database/testing.sqlite
+/database/database.sqlite
 
 # Build output
 /public/build/

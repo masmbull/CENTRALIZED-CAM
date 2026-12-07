@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Camera\CameraRequest;
 use App\Http\Resources\CameraResource;
+use App\Jobs\Streaming\SearchRecordingsJob;
 use App\Models\Camera;
+use App\Models\RecordingSource;
+use App\Services\DeviceIntegrationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -75,5 +78,48 @@ class CameraController extends Controller
         $camera->delete();
 
         return response()->json(['message' => 'Camera deleted']);
+    }
+
+    public function recordings(Request $request, Camera $camera): JsonResponse
+    {
+        $start = $request->query('start', now()->subHours(24)->toISOString());
+        $end = $request->query('end', now()->toISOString());
+
+        $existingSource = $camera->recordingSource;
+        if ($existingSource && !$existingSource->config['unsupported'] ?? false) {
+            $segments = $existingSource->config['segments'] ?? [];
+
+            return response()->json([
+                'camera_id' => $camera->id,
+                'start' => $start,
+                'end' => $end,
+                'segments' => $segments,
+                'total' => count($segments),
+                'cached' => true,
+            ]);
+        }
+
+        $credential = $camera->device->credential;
+        if (! $credential) {
+            return response()->json([
+                'camera_id' => $camera->id,
+                'start' => $start,
+                'end' => $end,
+                'segments' => [],
+                'total' => 0,
+                'error' => 'No credentials configured',
+            ], 400);
+        }
+
+        SearchRecordingsJob::dispatch($camera->id, $start, $end, $request->user()->id);
+
+        return response()->json([
+            'camera_id' => $camera->id,
+            'start' => $start,
+            'end' => $end,
+            'segments' => [],
+            'total' => 0,
+            'message' => 'Recording search queued',
+        ]);
     }
 }

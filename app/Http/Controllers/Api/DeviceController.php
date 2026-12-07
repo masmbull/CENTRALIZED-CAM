@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Device\DeviceCredentialRequest;
 use App\Http\Requests\Device\DeviceRequest;
 use App\Http\Resources\DeviceResource;
+use App\Jobs\Streaming\DiscoverChannelsJob;
 use App\Jobs\Streaming\ValidateRtspStream;
 use App\Models\Device;
+use App\Services\DeviceIntegrationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -95,6 +97,33 @@ class DeviceController extends Controller
 
         return response()->json([
             'message' => 'Connection test queued for device cameras',
+            'device_id' => $device->id,
+        ]);
+    }
+
+    public function discoverChannels(Request $request, Device $device, DeviceIntegrationService $integration): JsonResponse
+    {
+        $this->authorize('discover-channels', $device);
+
+        $credential = $device->credential;
+        if (! $credential) {
+            return response()->json([
+                'message' => 'No credentials configured for device',
+                'device_id' => $device->id,
+            ], 400);
+        }
+
+        $credentials = [
+            'username' => $credential->username,
+            'password' => $credential->password,
+            'rtsp_url' => $credential->rtsp_url,
+            'channel' => 1,
+        ];
+
+        DiscoverChannelsJob::dispatch($device->id, $request->user()->id);
+
+        return response()->json([
+            'message' => 'Channel discovery queued',
             'device_id' => $device->id,
         ]);
     }

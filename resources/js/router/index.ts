@@ -40,6 +40,12 @@ const routes = [
         component: () => import('@/views/CamerasView.vue'),
         meta: { requiresAuth: true },
     },
+    {
+        path: '/recordings',
+        name: 'recordings',
+        component: () => import('@/views/RecordingView.vue'),
+        meta: { requiresAuth: true },
+    },
 ];
 
 const router = createRouter({

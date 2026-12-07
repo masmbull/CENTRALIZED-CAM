@@ -23,6 +23,7 @@ class RoleAndPermissionSeeder extends Seeder
             ['name' => 'device.edit', 'resource' => 'devices', 'action' => 'edit', 'description' => 'Edit devices'],
             ['name' => 'device.delete', 'resource' => 'devices', 'action' => 'delete', 'description' => 'Delete devices'],
             ['name' => 'device.test_connection', 'resource' => 'devices', 'action' => 'test_connection', 'description' => 'Test device connection'],
+            ['name' => 'device.discover_channels', 'resource' => 'devices', 'action' => 'discover_channels', 'description' => 'Discover device channels'],
 
             // Cameras
             ['name' => 'camera.view', 'resource' => 'cameras', 'action' => 'view', 'description' => 'View cameras'],
@@ -30,6 +31,8 @@ class RoleAndPermissionSeeder extends Seeder
             ['name' => 'camera.edit', 'resource' => 'cameras', 'action' => 'edit', 'description' => 'Edit cameras'],
             ['name' => 'camera.delete', 'resource' => 'cameras', 'action' => 'delete', 'description' => 'Delete cameras'],
             ['name' => 'camera.stream', 'resource' => 'cameras', 'action' => 'stream', 'description' => 'Stream camera video'],
+            ['name' => 'camera.playback', 'resource' => 'cameras', 'action' => 'playback', 'description' => 'Playback camera recordings'],
+            ['name' => 'camera.recording', 'resource' => 'cameras', 'action' => 'recording', 'description' => 'Search camera recordings'],
 
             // Users & RBAC
             ['name' => 'user.view', 'resource' => 'users', 'action' => 'view', 'description' => 'View users'],
@@ -55,13 +58,13 @@ class RoleAndPermissionSeeder extends Seeder
             'Super Admin' => ['description' => 'Full system access', 'permissions' => array_column($permissions, 'name'), 'is_system' => true],
             'Administrator' => ['description' => 'Manage devices, cameras, users, locations', 'permissions' => [
                 'location.view','location.create','location.edit','location.delete',
-                'device.view','device.create','device.edit','device.delete','device.test_connection',
-                'camera.view','camera.create','camera.edit','camera.delete','camera.stream',
+                'device.view','device.create','device.edit','device.delete','device.test_connection','device.discover_channels',
+                'camera.view','camera.create','camera.edit','camera.delete','camera.stream','camera.playback','camera.recording',
                 'user.view','user.create','user.edit','user.delete',
                 'event.view','audit.view','dashboard.view',
             ], 'is_system' => true],
             'Operator' => ['description' => 'View and stream cameras, manage own scope', 'permissions' => [
-                'location.view','device.view','camera.view','camera.stream','event.view','dashboard.view',
+                'location.view','device.view','camera.view','camera.stream','camera.playback','camera.recording','event.view','dashboard.view',
             ], 'is_system' => false],
             'Viewer' => ['description' => 'View only authorized cameras', 'permissions' => [
                 'location.view','device.view','camera.view','camera.stream','dashboard.view',

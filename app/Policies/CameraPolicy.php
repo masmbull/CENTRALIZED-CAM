@@ -46,4 +46,14 @@ class CameraPolicy
     {
         return $user->can('camera.create') || $user->can('camera.edit') || $user->can('camera.delete');
     }
+
+    public function playback(User $user, Camera $camera): bool
+    {
+        return $user->can('camera.playback') || $user->hasCameraPermission($camera);
+    }
+
+    public function recording(User $user, Camera $camera): bool
+    {
+        return $user->can('camera.recording') || $user->hasCameraPermission($camera);
+    }
 }
