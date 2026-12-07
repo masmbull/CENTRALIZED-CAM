@@ -16,8 +16,22 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests (PHP 8.3)
+    name: Backend tests and PostgreSQL migrations (PHP 8.3)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: cctv_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cctv_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -28,7 +42,7 @@ jobs:
           # The locked development dependency laravel/pint requires PHP 8.3.
           # The production image remains on PHP 8.2 and installs with --no-dev.
           php-version: '8.3'
-          extensions: ctype, curl, dom, fileinfo, mbstring, pdo_sqlite, sqlite3, xml
+          extensions: ctype, curl, dom, fileinfo, mbstring, pdo_pgsql, pdo_sqlite, sqlite3, xml
           coverage: none
 
       - name: Prepare Laravel writable directories
@@ -47,6 +61,9 @@ jobs:
 
       - name: Prepare Laravel test environment
         run: cp .env.example .env && php artisan key:generate --force
+
+      - name: Verify migrations on PostgreSQL
+        run: DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=cctv_test DB_USERNAME=postgres DB_PASSWORD=postgres php artisan migrate --force
 
       - name: Check PHP syntax
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
