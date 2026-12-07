@@ -31,6 +31,17 @@ jobs:
           extensions: ctype, curl, dom, fileinfo, mbstring, pdo_sqlite, sqlite3, xml
           coverage: none
 
+      - name: Prepare Laravel writable directories
+        run: |
+          mkdir -p bootstrap/cache \
+            storage/app/private \
+            storage/app/public \
+            storage/framework/cache/data \
+            storage/framework/sessions \
+            storage/framework/testing \
+            storage/framework/views \
+            storage/logs
+
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
