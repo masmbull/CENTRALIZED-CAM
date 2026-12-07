@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests (PHP 8.2)
+    name: Backend tests (PHP 8.3)
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -25,7 +25,9 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          # The locked development dependency laravel/pint requires PHP 8.3.
+          # The production image remains on PHP 8.2 and installs with --no-dev.
+          php-version: '8.3'
           extensions: ctype, curl, dom, fileinfo, mbstring, pdo_sqlite, sqlite3, xml
           coverage: none
 
